@@ -1,0 +1,9 @@
+export const scenarioIds = ['scenario-plan-increase', 'scenario-packaging-shortage', 'scenario-delayed-delivery'] as const;
+export type ScenarioId = typeof scenarioIds[number];
+export type Unit = 'kg' | 'cup' | 'seal' | 'lid';
+
+export interface ProductionPlan { id: string; product: string; productionDate: string; quantity: string; status: 'outstanding'; }
+export interface Material { id: string; name: string; unit: Unit; bomQuantity: string; inventory: string; supplier: string; leadTimeDays: number; }
+export interface Scenario { id: ScenarioId; name: string; planningDate: string; isoWeek: string; revision: number; plans: ProductionPlan[]; materials: Material[]; }
+export interface DeliveryRecord { id: string; supplier: string; material: string; orderSentDate: string; confirmedDeliveryDate: string; actualReceiptDate: string; }
+export interface DemoRoot { version: 1; activeScenarioId: ScenarioId; scenarios: Record<ScenarioId, Scenario>; deliveryRecords: DeliveryRecord[]; }
