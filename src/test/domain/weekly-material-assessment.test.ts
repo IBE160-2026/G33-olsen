@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { assessWeek } from '../../domain/mrp/assess-week';
+import { isInIsoWeek } from '../../domain/mrp/date-only';
 import { expectedScenario, sequentialFixture } from '../fixtures/mrp-fixtures';
 
 describe('weekly material assessment', () => {
@@ -82,5 +83,21 @@ describe('weekly material assessment', () => {
     const fixture = sequentialFixture();
     fixture.selectedIsoWeek = '2026-W54';
     expect(assessWeek(fixture)).toEqual({ materials: [], diagnostics: ['Cannot calculate: a valid ISO week is required.'] });
+  });
+
+  it('includes ISO Monday and Sunday but excludes the adjacent dates', () => {
+    expect(isInIsoWeek('2026-11-09', '2026-W46')).toBe(true);
+    expect(isInIsoWeek('2026-11-15', '2026-W46')).toBe(true);
+    expect(isInIsoWeek('2026-11-08', '2026-W46')).toBe(false);
+    expect(isInIsoWeek('2026-11-16', '2026-W46')).toBe(false);
+  });
+
+  it('keeps fractional material arithmetic exact and trims display zeros', () => {
+    const fixture = sequentialFixture();
+    fixture.plans = [{ id: 'fraction', product: 'Yogurt', productionDate: '2026-11-10', quantity: '1', status: 'outstanding' }];
+    fixture.materials[0]!.bomQuantity = '0.333';
+    fixture.materials[0]!.inventory = '0.1';
+    const row = assessWeek(fixture).materials[0]!.rows[0]!;
+    expect(row).toMatchObject({ grossNeed: '0.333', allocatedQuantity: '0.1', availableQuantity: '0.1', netNeed: '0.233' });
   });
 });

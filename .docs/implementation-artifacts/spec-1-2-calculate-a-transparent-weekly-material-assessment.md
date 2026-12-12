@@ -70,6 +70,7 @@ context:
 
 - 2026-12-12: Added the pure decimal MRP assessment and an application query; retained the Story 1.1 fixture and persistence model unchanged.
 - 2026-12-12: Review hardening added invalid ISO-week reporting, safe overflow handling for date subtraction, 40-digit decimal precision, and row-associated diagnostics for blocked facts.
+- 2026-12-12: Human-approved walkthrough correction aligned the selectable baseline scenarios with the documented 1,500 / 800 / 600 acceptance cases; added direct ISO endpoint and fractional-decimal tests.
 - Verification: `npm run test` (23 passed), `npm run build`, `npm run lint`, and `git diff --check` all passed.
 
 ## Review Triage Log

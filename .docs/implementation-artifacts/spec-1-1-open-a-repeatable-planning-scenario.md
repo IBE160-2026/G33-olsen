@@ -19,7 +19,7 @@ context:
 
 **Problem:** ProsjektMelk has approved scenarios but no runnable local baseline. A buyer or assessor cannot yet open a named scenario, retain isolated state, recover from unusable storage, or restore demo data.
 
-**Approach:** Establish the minimal React, TypeScript, and Vite application foundation together with typed fictional demo data, one versioned browser-storage adapter, scenario selection, recovery, and confirmed reset. The delivered view is a deliberately narrow Operational Workbench shell; it exposes planning context and lifecycle state while later stories add MRP, editing, and result detail.
+**Approach:** Establish the minimal React, TypeScript, and Vite application foundation together with typed fictional demo data, one versioned browser-storage adapter, scenario selection, recovery, and confirmed reset. The delivered view is a deliberately narrow Operational Workbench shell; it exposes planning context and lifecycle state while later stories add MRP, editing, and result detail. The named baseline scenarios seed the documented 1,500 / 800 / 600 cup acceptance cases so their first visible MRP assessment demonstrates the specified shortage.
 
 ## Boundaries & Constraints
 
@@ -70,6 +70,7 @@ context:
 
 ## Implementation Notes
 
+- 2026-12-12: Human-approved correction after Story 1.2 walkthrough: baseline scenario quantities now seed the documented 1,500 / 800 / 600 acceptance cases instead of requiring a future edit before the first visible assessment.
 - No runtime code, manifest, TypeScript config, or tests exist. This story creates the foundation without altering documentation-only specs.
 - Node `v26.8.2` satisfies Vite's minimum; npm is selected because no alternative lockfile/configuration exists. Browser E2E runner selection remains Story 1.6 work.
 - Configure jsdom and per-test storage/render cleanup as test-hygiene details; they are not a user-facing contract.
