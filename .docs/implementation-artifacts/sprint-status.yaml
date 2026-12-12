@@ -29,14 +29,14 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 12-10-2026 19:43
-last_updated: 12-10-2026 20:38
+last_updated: 12-12-2026 18:28
 project: G33-Olsen
 project_key: NOKEY
 tracking_system: file-system
 story_location: .docs/implementation-artifacts
 development_status:
   epic-1: in-progress
-  1-1-open-a-repeatable-planning-scenario: review
+  1-1-open-a-repeatable-planning-scenario: done
   1-2-calculate-a-transparent-weekly-material-assessment: backlog
   1-3-change-an-outstanding-weekly-production-row: backlog
   1-4-inspect-material-result-and-calculation-basis: backlog
