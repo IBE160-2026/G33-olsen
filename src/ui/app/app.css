@@ -1,1 +1,23 @@
 :root { font-family: Inter, system-ui, sans-serif; color: #172238; background: #f6f8fb; } body { margin: 0; } main { max-width: 1180px; margin: auto; padding: 1rem; } .context { display: flex; gap: 1rem; flex-wrap: wrap; border-bottom: 2px solid #bfd0e8; } .context p:last-child { font-weight: 700; } .shell { display: grid; grid-template-columns: 12rem 1fr; gap: 2rem; margin-top: 2rem; } nav { border-right: 1px solid #ccd5e0; } select, button { display: block; margin: .5rem 0 1rem; min-height: 44px; font: inherit; } table { width: 100%; border-collapse: collapse; } th, td { padding: .7rem; border-bottom: 1px solid #ccd5e0; text-align: left; } .assessment { margin-top: 2rem; } .material-assessment { margin-top: 1.5rem; padding: 1rem; background: white; border: 1px solid #ccd5e0; } .assessment-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; } .assessment-summary dt { font-weight: 700; } .assessment-summary dd { margin: .25rem 0 0; } .assessment-trace caption { padding: 1rem 0 .25rem; text-align: left; font-weight: 700; } .diagnostics { color: #9b1c1c; } .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; } .settings { margin-top: 2rem; } .backdrop { position: fixed; inset: 0; display: grid; place-items: center; background: rgb(10 20 35 / .45); } .dialog { max-width: 28rem; background: white; padding: 1.5rem; box-shadow: 0 10px 35px rgb(0 0 0 / .25); } button:focus-visible, select:focus-visible { outline: 3px solid #1267d6; outline-offset: 2px; } @media (max-width: 700px) { .shell { grid-template-columns: 1fr; } nav { border-right: 0; } .assessment-summary { grid-template-columns: 1fr; } .assessment-trace, .assessment-trace tbody, .assessment-trace tr, .assessment-trace td { display: block; width: 100%; } .assessment-trace thead { display: none; } .assessment-trace tr { border-bottom: 2px solid #bfd0e8; padding: .35rem 0; } .assessment-trace td { border: 0; padding: .25rem 0; } .assessment-trace td::before { content: attr(data-label) ': '; font-weight: 700; } }
+
+.production-plan button { margin: 0; }
+.dialog { box-sizing: border-box; width: min(28rem, 100%); max-height: 100dvh; overflow-y: auto; }
+.dialog h2 { margin-top: 0; }
+.dialog label { display: block; font-weight: 600; margin-top: 1rem; }
+.dialog input { box-sizing: border-box; margin-top: .25rem; width: 100%; min-height: 44px; padding: .5rem; font: inherit; }
+.dialog :is(input, a):focus-visible { outline: 3px solid #1267d6; outline-offset: 2px; }
+.dialog-actions { display: flex; gap: .75rem; margin-top: 1rem; }
+.dialog-actions button { margin-bottom: 0; }
+.field-error, .edit-feedback { color: #872020; }
+.field-error { margin: .25rem 0; }
+.edit-feedback { padding: .75rem; border-left: 3px solid; background: #fff4f4; }
+.edit-feedback p, .edit-feedback ul { margin: 0; }
+.edit-feedback a { color: inherit; }
+@media (max-width: 700px) {
+  .production-plan, .production-plan tbody, .production-plan tr, .production-plan td { display: block; }
+  .production-plan thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .production-plan tr { border-bottom: 2px solid #bfd0e8; padding: .5rem 0; }
+  .production-plan td { border: 0; padding: .25rem 0; }
+  .production-plan td[data-label]::before { content: attr(data-label) ': '; font-weight: 700; }
+  .dialog:has(form) { width: 100%; max-width: none; height: 100dvh; }
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { assessWeek } from '../../domain/mrp/assess-week';
-import { isInIsoWeek } from '../../domain/mrp/date-only';
+import { isInIsoWeek, subtractCalendarDays } from '../../domain/mrp/date-only';
 import { expectedScenario, sequentialFixture } from '../fixtures/mrp-fixtures';
 
 describe('weekly material assessment', () => {
@@ -92,6 +92,13 @@ describe('weekly material assessment', () => {
     expect(isInIsoWeek('2026-11-16', '2026-W46')).toBe(false);
   });
 
+  it('returns unavailable when a deadline crosses the four-digit Gregorian date range', () => {
+    expect(subtractCalendarDays('0001-01-02', 1)).toBe('0001-01-01');
+    expect(subtractCalendarDays('0001-01-01', 1)).toBeUndefined();
+    expect(subtractCalendarDays('0001-01-01', 800)).toBeUndefined();
+    expect(subtractCalendarDays('9999-12-31', -1)).toBeUndefined();
+  });
+
   it('keeps fractional material arithmetic exact and trims display zeros', () => {
     const fixture = sequentialFixture();
     fixture.plans = [{ id: 'fraction', product: 'Yogurt', productionDate: '2026-11-10', quantity: '1', status: 'outstanding' }];
@@ -100,4 +107,17 @@ describe('weekly material assessment', () => {
     const row = assessWeek(fixture).materials[0]!.rows[0]!;
     expect(row).toMatchObject({ grossNeed: '0.333', allocatedQuantity: '0.1', availableQuantity: '0.1', netNeed: '0.233' });
   });
+});
+
+it('recalculates the changed quantity and deadline across a calendar-year boundary', () => {
+  const scenario = expectedScenario('scenario-plan-increase');
+  scenario.selectedIsoWeek = '2026-W01';
+  const plan = scenario.plans[0]!;
+  plan.productionDate = '2025-12-29';
+  const original = assessWeek(scenario).materials[0]!;
+  expect(original).toMatchObject({ recommendedOrderQuantity: '45', latestSafeOrderDate: '2025-12-26' });
+  plan.productionDate = '2026-01-04';
+  plan.quantity = '2000';
+  const revised = assessWeek(scenario).materials[0]!;
+  expect(revised).toMatchObject({ recommendedOrderQuantity: '120', latestSafeOrderDate: '2026-01-01', rows: [{ grossNeed: '300', netNeed: '120' }] });
 });

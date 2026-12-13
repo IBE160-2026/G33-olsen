@@ -3,7 +3,7 @@ import { calendarDayDifference, isInIsoWeek, isoWeekBounds, parseDateOnly, subtr
 import { formatDecimal, MAX_MATERIAL_QUANTITY, MAX_PRODUCTION_QUANTITY, parseDecimal } from './decimal';
 import type { AssessmentInput, AssessmentMaterial, AssessmentPlan, MaterialAssessment, RowAssessment, Urgency, WeeklyAssessment } from './types';
 
-const productionMessage = 'Cannot calculate: a valid production date and a positive production quantity are required.';
+import { invalidProductionMessage, wholeQuantityMessage, quantityLimitMessage } from './production-edit';
 
 const sortedPlans = (plans: AssessmentPlan[], week: string): AssessmentPlan[] => plans
   .filter((plan) => plan.status === 'outstanding' && (!parseDateOnly(plan.productionDate) || isInIsoWeek(plan.productionDate, week)))
@@ -12,9 +12,9 @@ const sortedPlans = (plans: AssessmentPlan[], week: string): AssessmentPlan[] =>
 
 const planDiagnostics = (plan: AssessmentPlan): string[] => {
   const amount = parseDecimal(plan.quantity);
-  if (!parseDateOnly(plan.productionDate) || !amount || amount.lte(0)) return [productionMessage];
-  if (!amount.isInteger()) return ['Cannot calculate: production quantity must be a whole number of cups.'];
-  if (amount.gt(MAX_PRODUCTION_QUANTITY)) return [`Cannot calculate: production quantity exceeds the supported maximum for ${plan.product}.`];
+  if (!parseDateOnly(plan.productionDate) || !amount || amount.lte(0)) return [invalidProductionMessage];
+  if (!amount.isInteger()) return [wholeQuantityMessage];
+  if (amount.gt(MAX_PRODUCTION_QUANTITY)) return [quantityLimitMessage(plan.product)];
   return [];
 };
 

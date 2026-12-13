@@ -1,33 +1,21 @@
-import { scenarioIds, type DemoRoot, type ScenarioId } from '../../domain/types/demo';
+import { isInIsoWeek, isoWeekBounds, parseDateOnly } from '../../domain/mrp/date-only';
+import { productionQuantity } from '../../domain/mrp/production-edit';
+import { INITIAL_EPOCH, scenarioIds, type DemoRoot, type ScenarioId } from '../../domain/types/demo';
 import type { LoadResult, StoragePort } from '../../ports/storage';
 
 export const APP_STORAGE_KEY = 'prosjektmelk.demo.v1';
 
 const isRecord = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 const hasOnlyKeys = (value: Record<string, unknown>, keys: readonly string[]) => Object.keys(value).every((key) => keys.includes(key));
-const isDateOnly = (value: unknown): value is string => {
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const [year, month, day] = value.split('-').map(Number);
-  const date = new Date(Date.UTC(year!, month! - 1, day!));
-  return date.getUTCFullYear() === year && date.getUTCMonth() === month! - 1 && date.getUTCDate() === day;
-};
-const isIsoWeek = (value: unknown): value is string => {
-  if (typeof value !== 'string') return false;
-  const match = /^(\d{4})-W(\d{2})$/.exec(value);
-  if (!match) return false;
-  const year = Number(match[1]);
-  const week = Number(match[2]);
-  const dec28 = new Date(Date.UTC(year, 11, 28));
-  const day = dec28.getUTCDay() || 7;
-  dec28.setUTCDate(dec28.getUTCDate() + 4 - day);
-  const week53 = Math.ceil(((dec28.getTime() - Date.UTC(dec28.getUTCFullYear(), 0, 1)) / 86_400_000 + 1) / 7);
-  return week >= 1 && week <= week53;
-};
+const isDateOnly = (value: unknown): value is string => typeof value === 'string' && Boolean(parseDateOnly(value));
+const isIsoWeek = (value: unknown): value is string => typeof value === 'string' && Boolean(isoWeekBounds(value));
+const isRevision = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+const isIdentity = (value: unknown): value is string => typeof value === 'string' && value.trim().length > 0;
 const isScenarioId = (value: unknown): value is ScenarioId => typeof value === 'string' && (scenarioIds as readonly string[]).includes(value);
 const isPlan = (value: unknown) => isRecord(value)
   && hasOnlyKeys(value, ['id', 'product', 'productionDate', 'quantity', 'status'])
   && typeof value.id === 'string' && typeof value.product === 'string' && isDateOnly(value.productionDate)
-  && typeof value.quantity === 'string' && value.status === 'outstanding';
+  && typeof value.quantity === 'string' && (value.status === 'outstanding' || value.status === 'completed');
 const isMaterial = (value: unknown) => isRecord(value)
   && hasOnlyKeys(value, ['id', 'name', 'unit', 'bomQuantity', 'inventory', 'supplier', 'leadTimeDays'])
   && typeof value.id === 'string' && typeof value.name === 'string'
@@ -46,13 +34,44 @@ const isScenario = (value: unknown, id: ScenarioId) => isRecord(value)
   && typeof value.revision === 'number' && Array.isArray(value.plans) && value.plans.every(isPlan)
   && Array.isArray(value.materials) && value.materials.every(isMaterial);
 
+function validEditHistory(history: unknown, epoch: string, scenarios: DemoRoot['scenarios']): boolean {
+  if (!Array.isArray(history)) return false;
+  const ids = new Set<string>();
+  const committedRevisions = new Set<string>();
+  return history.every((entry: unknown) => {
+    if (!isRecord(entry) || !hasOnlyKeys(entry, ['receipt', 'fingerprint']) || typeof entry.fingerprint !== 'string') return false;
+    const receipt = entry.receipt;
+    if (!isRecord(receipt) || !hasOnlyKeys(receipt, ['commandId', 'scenarioId', 'planId', 'committedRevision'])) return false;
+    if (!isIdentity(receipt.commandId) || !isScenarioId(receipt.scenarioId) || !isIdentity(receipt.planId)
+        || !isRevision(receipt.committedRevision) || ids.has(receipt.commandId)) return false;
+    const revisionKey = `${receipt.scenarioId}/${receipt.committedRevision}`;
+    if (committedRevisions.has(revisionKey)) return false;
+    ids.add(receipt.commandId);
+    committedRevisions.add(revisionKey);
+    let tuple: unknown;
+    try { tuple = JSON.parse(entry.fingerprint); } catch { return false; }
+    if (!Array.isArray(tuple) || tuple.length !== 7 || JSON.stringify(tuple) !== entry.fingerprint) return false;
+    const [savedEpoch, scenarioId, week, revision, planId, quantity, date] = tuple;
+    const scenario = scenarios[receipt.scenarioId];
+    const parsed = productionQuantity(quantity);
+    return savedEpoch === epoch && scenarioId === receipt.scenarioId && planId === receipt.planId
+      && isRevision(revision) && revision + 1 === receipt.committedRevision && isRevision(scenario.revision) && receipt.committedRevision <= scenario.revision
+      && scenario.plans.filter((plan) => plan.id === planId).length === 1
+      && isIsoWeek(week) && isDateOnly(date) && isInIsoWeek(date, week) && 'quantity' in parsed && parsed.quantity === quantity;
+  });
+}
+
+function validScenarios(value: unknown): value is DemoRoot['scenarios'] {
+  return isRecord(value) && Object.keys(value).length === scenarioIds.length && scenarioIds.every((id) => isScenario(value[id], id));
+}
+
 export const isDemoRoot = (value: unknown): value is DemoRoot => {
-  if (!isRecord(value) || !hasOnlyKeys(value, ['version', 'activeScenarioId', 'scenarios', 'deliveryRecords'])) return false;
-  const scenarios = value.scenarios;
-  if (value.version !== 1 || !isScenarioId(value.activeScenarioId) || !isRecord(scenarios) || !Array.isArray(value.deliveryRecords)) return false;
-  return Object.keys(scenarios).length === scenarioIds.length
-    && scenarioIds.every((id) => isScenario(scenarios[id], id))
-    && value.deliveryRecords.every(isDeliveryRecord);
+  if (!isRecord(value) || !hasOnlyKeys(value, ['version', 'activeScenarioId', 'scenarios', 'deliveryRecords', 'epoch', 'planEdits'])) return false;
+  if (value.version !== 1 || !isScenarioId(value.activeScenarioId) || !validScenarios(value.scenarios)) return false;
+  const epoch = 'epoch' in value ? value.epoch : INITIAL_EPOCH;
+  if (!isIdentity(epoch)) return false;
+  return Array.isArray(value.deliveryRecords) && value.deliveryRecords.every(isDeliveryRecord)
+    && (!('planEdits' in value) || validEditHistory(value.planEdits, epoch, value.scenarios));
 };
 
 export const createLocalStorage = (storage: Storage): StoragePort => ({
