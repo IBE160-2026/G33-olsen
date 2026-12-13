@@ -137,7 +137,7 @@ If any row with a positive sequential shortage has unavailable deadline input, t
 
 Each permitted option has exactly `id` and `code`. `code` is one of `order-recommended-quantity`, `change-production-plan`, `verify-usable-inventory`, `contact-supplier`, `seek-expedited-or-alternative-supply`, or `accept-supplier-risk`. The server owns the English text for every code.
 
-The server, not the model, constructs the exact ordered option set. The response `optionIds` must match it byte-for-byte in this order:
+For AI-eligible complete results, the server, not the model, constructs the exact ordered option set. The response `optionIds` must match it byte-for-byte in this order:
 
 | Alert state and risk | Ordered option codes |
 |---|---|
@@ -148,6 +148,8 @@ The server, not the model, constructs the exact ordered option set. The response
 ## Eligibility and deterministic blocked handling
 
 Skip the model call whenever a required production, BOM, unit, inventory, lead-time, supplier, deadline, or deadline-urgency input is missing or invalid. Preserve the calculation contract's partial-result rule: invalid lead time blocks only the deadline, so the standard explanation still includes any valid quantity recommendation and its supplier, followed by the exact lead-time validation message. An invalid Planning Date preserves valid quantity and Latest Safe Order Date but blocks deadline urgency and generation. A positive shortage without a supplier keeps its calculated quantity but displays `Cannot prepare a purchase option: a supplier is required for <material>.` If late/delay statistics are unavailable because a no-promise record lacks valid Fixed Lead Time, no Supplier Risk or delivery-history AI evidence is produced. If current deadline input is unavailable, no Supplier Risk or risk evidence is produced even when valid delivery history contains a positive delay; the deterministic Standard Explanation uses the MRP-R6 unavailable-risk message.
+
+**Partial-result option policy, approved 2026-12-13:** When the positive shortage and supplier are valid but the deadline or its urgency is unavailable, the Standard Explanation displays the valid quantity and supplier, permitted deadline facts, and the applicable diagnostic. It offers `change-production-plan`, then `verify-usable-inventory`. It omits `order-recommended-quantity` because its prescribed wording refers to a displayed deadline. This is a deterministic fallback for an AI-ineligible result; it does not change the complete-result option set above or authorize an AI call. If the supplier is missing, retain the calculated shortage and exact diagnostic without inventing a supplier-specific option.
 
 Collect all applicable validation messages; never stop after the first. Render them in the calculation-rules table order, then by material name and stable field ID. This makes multiple failures complete and deterministic. A blocked result never manufactures a recommendation, deadline, supplier, option, or risk statement.
 

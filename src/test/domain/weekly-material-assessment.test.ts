@@ -165,3 +165,39 @@ it('recalculates the changed quantity and deadline across a calendar-year bounda
   const revised = assessWeek(scenario).materials[0]!;
   expect(revised).toMatchObject({ recommendedOrderQuantity: '120', latestSafeOrderDate: '2026-01-01', rows: [{ grossNeed: '300', netNeed: '120' }] });
 });
+
+
+it('reports invalid date and fractional quantity together in contract order', () => {
+  const input = sequentialFixture();
+  input.plans[0]!.productionDate = 'bad';
+  input.plans[0]!.quantity = '1.5';
+  const details = assessWeek(input).materials[0]!.diagnosticDetails;
+  expect(details.map((detail) => detail.code)).toEqual(['production-invalid', 'production-fractional']);
+  expect(details.map((detail) => detail.rowId)).toEqual(['b', 'b']);
+});
+
+it('assigns diagnostic identities independently of misleading names', () => {
+  const input = sequentialFixture();
+  input.plans[0]!.product = 'inventory BOM quantity';
+  input.plans[0]!.quantity = '1000001';
+  input.materials[0]!.name = 'incompatible units lead time';
+  input.materials[0]!.inventory = '-1';
+  const details = assessWeek(input).materials[0]!.diagnosticDetails;
+  expect(details.map((detail) => detail.code)).toEqual(['production-maximum', 'inventory-invalid']);
+  expect(details[0]!.rowId).toBe('b');
+});
+
+it('blocks the aggregate recommendation and deadline when weekly gross overflows', () => {
+  const input = sequentialFixture();
+  input.plans = [
+    { id: 'a', product: 'Yogurt', productionDate: '2026-11-10', quantity: '1000000', status: 'outstanding' },
+    { id: 'b', product: 'Yogurt', productionDate: '2026-11-11', quantity: '1', status: 'outstanding' },
+  ];
+  input.materials[0]!.bomQuantity = '1000000';
+  input.materials[0]!.inventory = '0';
+  const item = assessWeek(input).materials[0]!;
+  expect(item.urgency).toBe('calculation-blocked');
+  expect(item.recommendedOrderQuantity).toBeUndefined();
+  expect(item.latestSafeOrderDate).toBeUndefined();
+  expect(item.diagnosticDetails.map((detail) => detail.code)).toEqual(['derived-maximum']);
+});

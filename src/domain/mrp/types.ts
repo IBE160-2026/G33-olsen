@@ -26,6 +26,8 @@ export type AssessmentInput = {
 
 export type Urgency = 'order-today' | 'overdue' | 'order-soon' | 'scheduled' | 'deadline-unavailable' | 'calculation-blocked' | 'no-shortage';
 
+export type AssessmentDiagnostic = { code: string; fieldId: string; material: string; message: string; order: number; rowId?: string };
+
 export type RowAssessment = {
   planId: string;
   product: string;
@@ -33,6 +35,7 @@ export type RowAssessment = {
   productionQuantity?: string;
   grossNeed?: string;
   allocatedQuantity?: string;
+  inventoryAfter?: string;
   availableQuantity?: string;
   netNeed?: string;
   diagnostics: string[];
@@ -45,12 +48,14 @@ export type MaterialAssessment = {
   rows: RowAssessment[];
   bomQuantity?: string;
   onHandInventory?: string;
+  totalGrossNeed?: string;
   leadTimeDays?: number;
   recommendedOrderQuantity?: string;
   supplier?: string;
   latestSafeOrderDate?: string;
   overdueDays?: number;
   urgency: Urgency;
+  diagnosticDetails: AssessmentDiagnostic[];
   diagnostics: string[];
 };
 

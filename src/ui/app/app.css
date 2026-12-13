@@ -49,3 +49,12 @@
   .production-plan td, .assessment-trace td { box-sizing: border-box; width: 100%; border: 0; padding: .25rem 0; }
   .production-plan td[data-label]::before, .assessment-trace td[data-label]::before { content: attr(data-label) ': '; font-weight: 700; }
 }
+
+.standard-explanation {
+  margin-block: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid #c5d3d0;
+  border-radius: 0.4rem;
+}
+.standard-explanation p { line-height: 1.5; }
+.standard-explanation li + li { margin-top: 0.35rem; }

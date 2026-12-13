@@ -2,7 +2,7 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createLocalStorage } from '../../adapters/browser-storage/local-storage';
 import { captureEditContext, initialize, resetDemoData, selectScenario, updateOutstandingPlan, validateProductionEdit, weeklyPlans,
   type AppState, type EditContext, type EditRejection, type PlanEditCommand } from '../../application/scenario-state';
-import { calculateWeeklyAssessment } from '../../application/weekly-assessment';
+import { calculateWeeklyAssessment, explainWeeklyMaterial } from '../../application/weekly-assessment';
 import type { MaterialAssessment } from '../../domain/mrp/types';
 import { scenarioIds, type ProductionPlan } from '../../domain/types/demo';
 import type { StoragePort } from '../../ports/storage';
@@ -108,11 +108,11 @@ export function App({ storage = browserStorage }: { storage?: StoragePort } = {}
           <WeeklyAssessment materials={assessment.materials} scenarioName={scenario.name} selectedId={selectedMaterial} onSelect={selectMaterial} />
           <section className="settings"><h2>Demo settings</h2><button ref={resetButton} onClick={() => setConfirming(true)}>Reset demo data</button></section>
         </section>
-        {!narrow && <aside className="detail-pane" aria-label="Material detail">{selected ? <MaterialDetail material={selected} onClose={closeMaterial} /> : <p>Select a material to inspect its calculation basis.</p>}</aside>}
+        {!narrow && <aside className="detail-pane" aria-label="Material detail">{selected ? <MaterialDetail material={selected} explanation={explainWeeklyMaterial(scenario, selected)} onClose={closeMaterial} /> : <p>Select a material to inspect its calculation basis.</p>}</aside>}
       </section>
     </div>
     <p role="status" aria-live="polite">{state.notice}{selected ? ` Material detail updated for ${selected.material}.` : ""}</p>
-    {selected && narrow && !confirming && !editor && <Dialog titleId="detail-title" onCancel={closeMaterial}><MaterialDetail material={selected} onClose={closeMaterial} /></Dialog>}
+    {selected && narrow && !confirming && !editor && <Dialog titleId="detail-title" onCancel={closeMaterial}><MaterialDetail material={selected} explanation={explainWeeklyMaterial(scenario, selected)} onClose={closeMaterial} /></Dialog>}
     {confirming && <ResetDialog onCancel={closeDialog} onConfirm={reset} />}
     {editor && <PlanEditor {...editor} onCancel={closeEditor} onSave={saveEdit} />}
   </main>;
@@ -194,10 +194,11 @@ function ActionList({ materials, selectedId, onSelect }: { materials: MaterialAs
   })}</section>;
 }
 
-function MaterialDetail({ material, onClose }: { material: MaterialAssessment; onClose: () => void }): React.JSX.Element {
+function MaterialDetail({ material, explanation, onClose }: { material: MaterialAssessment; explanation: ReturnType<typeof explainWeeklyMaterial>; onClose: () => void }): React.JSX.Element {
   const quantity = (value?: string) => value === undefined ? 'Unavailable' : `${value} ${material.unit}`;
   return <div className="material-detail"><h2 id="detail-title">Material detail: {material.material}</h2><button data-initial-focus onClick={onClose}>Close detail</button>
     <p><span aria-hidden="true">● </span>{stateLabel(material)}</p>
+    <section className="standard-explanation" aria-label="Standard explanation" aria-live="polite" aria-atomic="true"><h3>Standard explanation</h3>{explanation.sentences.map((sentence, index) => <p key={index}>{sentence}</p>)}{explanation.options.length > 0 && <><h4>Buyer options</h4><ol>{explanation.options.map((option) => <li key={option}>{option}</li>)}</ol></>}</section>
     <h3>Weekly material aggregate</h3><dl>
       <div><dt>On-hand Inventory</dt><dd>{quantity(material.onHandInventory)}</dd></div>
       <div><dt>Supplier</dt><dd>{material.supplier ?? 'Unavailable'}</dd></div>

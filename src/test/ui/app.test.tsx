@@ -169,11 +169,17 @@ describe('material inspection', () => {
       await user.click(screen.getByRole('button', { name: /Inspect Blueberry puree/ }));
       const pane = within(screen.getByRole('complementary', { name: 'Material detail' }));
       expect(pane.getAllByText('45 kg').length).toBeGreaterThan(0);
+      const explanation = within(pane.getByRole('region', { name: 'Standard explanation' }));
+      expect(explanation.getByText(/weekly recommended quantity from Nordic Berry Ingredients AS is 45 kg/)).toBeInTheDocument();
+      expect(explanation.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Order the recommended quantity by the displayed deadline', 'Change the production plan', 'Verify usable inventory']);
+      expect(pane.getByRole('region', { name: 'Standard explanation' })).toHaveAttribute('aria-live', 'polite');
       await user.click(screen.getByRole('button', { name: /Edit plan for/ }));
       const field = screen.getByLabelText('Planned cups');
       await user.clear(field);
       await user.type(field, '2000{Enter}');
       expect(pane.getAllByText('120 kg').length).toBeGreaterThan(0);
+      expect(explanation.getByText(/weekly recommended quantity from Nordic Berry Ingredients AS is 120 kg/)).toBeInTheDocument();
+      expect(explanation.queryByText(/weekly recommended quantity from Nordic Berry Ingredients AS is 45 kg/)).toBeNull();
       await user.selectOptions(screen.getByLabelText('Demo Scenario'), 'scenario-packaging-shortage');
       expect(pane.queryByText('120 kg')).toBeNull();
       expect(pane.getByText('Select a material to inspect its calculation basis.')).toBeInTheDocument();
