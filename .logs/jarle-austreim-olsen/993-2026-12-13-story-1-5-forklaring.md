@@ -16,6 +16,9 @@ Utkastet til Story 1.5 beskriver deterministisk forklaring, tilgjengelige fakta 
 
 Brukeren godkjente at en gyldig mangel med leverandør, men uten tilgjengelig frist eller hastetilstand, viser forslag om planendring og lagerkontroll. Forklaringskontrakten og storyutkastet er samordnet med beslutningen.
 
+Story 1.5 er implementert i lokal commit `f364e74`. Standardforklaringen og valgene bygger på vurderingsfakta. Review rettet feil ved summer over maksimum og flere samtidige feil. 84 tester, bygg og lint besto.
+
 ### Åpne punkter
 
-- Godkjenn spesifikasjonen for Story 1.5 før implementering.
+- Gjennomfør menneskelig gjennomgang av Story 1.5.
+- Samordne MRP-R3s ordlyd om ugyldig produksjonsdato med godkjent visning av uavhengig gyldig brutto behov. Avklar også diagnostikk for frister utenfor støttet datointervall.
