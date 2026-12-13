@@ -51,6 +51,50 @@ describe('weekly material assessment', () => {
     expect(item.diagnostics).toContain('Deadline urgency is unavailable: a valid Planning Date is required.');
   });
 
+  it.each([
+    ['2026-11-07', 'order-today'], ['2026-11-06', 'order-soon'],
+    ['2026-10-31', 'order-soon'], ['2026-10-30', 'scheduled'], ['2026-11-08', 'overdue'],
+  ] as const)('classifies the earliest deadline relative to Planning Date %s', (planningDate, urgency) => {
+    const fixture = sequentialFixture();
+    fixture.planningDate = planningDate;
+    expect(assessWeek(fixture).materials[0]!.urgency).toBe(urgency);
+  });
+
+  it('preserves independent gross and inventory facts while suppressing an incomplete aggregate', () => {
+    const fixture = sequentialFixture();
+    fixture.materials[0]!.inventory = undefined;
+    const item = assessWeek(fixture).materials[0]!;
+    expect(item).toMatchObject({ urgency: 'calculation-blocked', bomQuantity: '0.15' });
+    expect(item.rows[0]).toMatchObject({ productionQuantity: '400', grossNeed: '60' });
+    expect(item.rows[0]!.netNeed).toBeUndefined();
+    expect(item.recommendedOrderQuantity).toBeUndefined();
+  });
+
+  it('preserves gross need with an invalid date but does not guess the order of allocations', () => {
+    const fixture = sequentialFixture();
+    fixture.plans = [
+      { id: 'bad', product: 'Yogurt', productionDate: '2026-02-30', quantity: '400', status: 'outstanding' },
+      { id: 'good', product: 'Yogurt', productionDate: '2026-11-10', quantity: '200', status: 'outstanding' },
+    ];
+    const item = assessWeek(fixture).materials[0]!;
+    expect(item.rows[0]).toMatchObject({ planId: 'bad', grossNeed: '60' });
+    expect(item.rows[0]!.netNeed).toBeUndefined();
+    expect(item.rows[1]).toMatchObject({ planId: 'good', grossNeed: '30' });
+    expect(item.rows[1]!.availableQuantity).toBeUndefined();
+    expect(item.rows[1]!.netNeed).toBeUndefined();
+    expect(item.recommendedOrderQuantity).toBeUndefined();
+  });
+
+  it('keeps zero availability known after an invalid earlier row', () => {
+    const fixture = sequentialFixture();
+    fixture.materials[0]!.inventory = '0';
+    fixture.plans[1]!.quantity = 'invalid';
+    const item = assessWeek(fixture).materials[0]!;
+    expect(item.rows[0]).toMatchObject({ availableQuantity: '0', allocatedQuantity: '0' });
+    expect(item.rows[1]).toMatchObject({ grossNeed: '30', availableQuantity: '0', allocatedQuantity: '0', netNeed: '30' });
+    expect(item.recommendedOrderQuantity).toBeUndefined();
+  });
+
   it('returns ordered diagnostics without manufacturing blocked quantities', () => {
     const fixture = sequentialFixture();
     fixture.plans[0]!.quantity = '1.5';

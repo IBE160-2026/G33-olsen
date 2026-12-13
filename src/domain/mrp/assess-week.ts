@@ -42,7 +42,7 @@ const deadlineFacts = (material: AssessmentMaterial, productionDate: string, pla
   const difference = calendarDayDifference(planningDate!, deadline)!;
   if (difference === 0) return { deadline, urgency: 'order-today', diagnostics: [] };
   if (difference > 0) return { deadline, urgency: 'overdue', diagnostics: [] };
-  return { deadline, urgency: 'scheduled', diagnostics: [] };
+  return { deadline, urgency: difference >= -7 ? 'order-soon' : 'scheduled', diagnostics: [] };
 };
 
 export const assessWeek = (input: AssessmentInput): WeeklyAssessment => {
@@ -53,15 +53,29 @@ export const assessWeek = (input: AssessmentInput): WeeklyAssessment => {
     const bom = parseDecimal(material.bomQuantity);
     const inventory = parseDecimal(material.inventory);
     let allocated = new Decimal(0);
+    let allocationKnown = !plans.some((plan) => !parseDateOnly(plan.productionDate)) || Boolean(inventory && inventory.isZero());
+    const bomValid = Boolean(bom && bom.gt(0) && bom.lte(MAX_PRODUCTION_QUANTITY) && (material.bomUnit === undefined || material.bomUnit === material.unit));
+    const inventoryValid = Boolean(inventory && inventory.gte(0) && inventory.lte(MAX_MATERIAL_QUANTITY));
     const deadlineCandidates: string[] = [];
     let deadlineUnavailable = false;
     let urgencyUnavailable = false;
     const rows = plans.map((plan): RowAssessment => {
-      const rowDiagnostics = [...planDiagnostics(plan), ...diagnostics];
-      if (rowDiagnostics.length > 0 || !bom || !inventory) return { planId: plan.id, product: plan.product, productionDate: plan.productionDate, diagnostics: rowDiagnostics };
-      const quantity = parseDecimal(plan.quantity)!;
-      const gross = quantity.mul(bom);
-      if (gross.gt(MAX_MATERIAL_QUANTITY)) return { planId: plan.id, product: plan.product, productionDate: plan.productionDate, diagnostics: [`Cannot calculate: derived material quantity exceeds the supported maximum for ${material.name}.`] };
+      const planErrors = planDiagnostics(plan);
+      const rowDiagnostics = [...planErrors, ...diagnostics];
+      const quantity = parseDecimal(plan.quantity);
+      const base = { planId: plan.id, product: plan.product, productionDate: plan.productionDate,
+        productionQuantity: quantity && quantity.gt(0) && quantity.isInteger() && quantity.lte(MAX_PRODUCTION_QUANTITY) ? formatDecimal(quantity) : undefined };
+      const priorAvailable = inventoryValid && inventory && allocationKnown ? formatDecimal(Decimal.max(inventory.minus(allocated), 0)) : undefined;
+      const gross = base.productionQuantity && quantity && bomValid && bom ? quantity.mul(bom) : undefined;
+      if (!gross || gross.gt(MAX_MATERIAL_QUANTITY) || planErrors.length > 0) {
+        allocationKnown = priorAvailable === '0';
+        if (gross) rowDiagnostics.push(`Cannot calculate: derived material quantity exceeds the supported maximum for ${material.name}.`);
+        return { ...base, grossNeed: gross && gross.lte(MAX_MATERIAL_QUANTITY) ? formatDecimal(gross) : undefined, availableQuantity: priorAvailable, allocatedQuantity: priorAvailable === '0' ? '0' : undefined, diagnostics: rowDiagnostics };
+      }
+      if (!inventoryValid || !inventory || !allocationKnown) {
+        allocationKnown = false;
+        return { ...base, grossNeed: formatDecimal(gross), diagnostics: rowDiagnostics };
+      }
       const available = Decimal.max(inventory.minus(allocated), 0);
       const covered = Decimal.min(gross, available);
       const net = Decimal.max(gross.minus(available), 0);
@@ -73,20 +87,20 @@ export const assessWeek = (input: AssessmentInput): WeeklyAssessment => {
         else deadlineUnavailable = true;
         if (deadline.urgency === 'deadline-unavailable' && deadline.deadline) urgencyUnavailable = true;
       }
-      return { planId: plan.id, product: plan.product, productionDate: plan.productionDate, grossNeed: formatDecimal(gross), allocatedQuantity: formatDecimal(covered), availableQuantity: formatDecimal(available), netNeed: formatDecimal(net), diagnostics: rowDiagnostics };
+      return { ...base, grossNeed: formatDecimal(gross), allocatedQuantity: formatDecimal(covered), availableQuantity: formatDecimal(available), netNeed: formatDecimal(net), diagnostics: rowDiagnostics };
     });
     const recommendation = rows.reduce((total, row) => total.plus(parseDecimal(row.netNeed) ?? 0), new Decimal(0));
     const positive = recommendation.gt(0);
-    const latestSafeOrderDate = positive && !deadlineUnavailable && deadlineCandidates.length > 0 ? deadlineCandidates.sort()[0] : undefined;
-    const urgency: Urgency = diagnostics.length > 0 || rows.some((row) => row.grossNeed === undefined) ? 'calculation-blocked'
+    const latestSafeOrderDate = positive && rows.every((row) => row.netNeed !== undefined) && !deadlineUnavailable && deadlineCandidates.length > 0 ? deadlineCandidates.sort()[0] : undefined;
+    const urgency: Urgency = diagnostics.length > 0 || rows.some((row) => row.netNeed === undefined) ? 'calculation-blocked'
       : !positive ? 'no-shortage'
         : deadlineUnavailable || urgencyUnavailable ? 'deadline-unavailable'
           : (() => {
               const difference = latestSafeOrderDate ? calendarDayDifference(input.planningDate!, latestSafeOrderDate) : undefined;
-              return difference === 0 ? 'order-today' : difference !== undefined && difference > 0 ? 'overdue' : 'scheduled';
+              return difference === 0 ? 'order-today' : difference !== undefined && difference > 0 ? 'overdue' : difference !== undefined && difference >= -7 ? 'order-soon' : 'scheduled';
             })();
     const overdueDays = urgency === 'overdue' && latestSafeOrderDate ? calendarDayDifference(input.planningDate!, latestSafeOrderDate) : undefined;
-    return { materialId: material.id, material: material.name, unit: material.unit, rows, recommendedOrderQuantity: positive ? formatDecimal(recommendation) : undefined, supplier: material.supplier, latestSafeOrderDate, overdueDays, urgency, diagnostics: [...diagnostics, ...rows.flatMap((row) => row.diagnostics)] };
+    return { materialId: material.id, material: material.name, unit: material.unit, rows, bomQuantity: bomValid && bom ? formatDecimal(bom) : undefined, onHandInventory: inventoryValid && inventory ? formatDecimal(inventory) : undefined, leadTimeDays: Number.isInteger(material.leadTimeDays) && material.leadTimeDays !== undefined && material.leadTimeDays >= 0 ? material.leadTimeDays : undefined, recommendedOrderQuantity: positive && urgency !== 'calculation-blocked' ? formatDecimal(recommendation) : undefined, supplier: material.supplier, latestSafeOrderDate, overdueDays, urgency, diagnostics: [...diagnostics, ...rows.flatMap((row) => row.diagnostics)] };
   });
   return { materials, diagnostics: materials.flatMap((material) => material.diagnostics) };
 };

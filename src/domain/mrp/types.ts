@@ -24,12 +24,13 @@ export type AssessmentInput = {
   materials: AssessmentMaterial[];
 };
 
-export type Urgency = 'order-today' | 'overdue' | 'scheduled' | 'deadline-unavailable' | 'calculation-blocked' | 'no-shortage';
+export type Urgency = 'order-today' | 'overdue' | 'order-soon' | 'scheduled' | 'deadline-unavailable' | 'calculation-blocked' | 'no-shortage';
 
 export type RowAssessment = {
   planId: string;
   product: string;
   productionDate: string;
+  productionQuantity?: string;
   grossNeed?: string;
   allocatedQuantity?: string;
   availableQuantity?: string;
@@ -42,6 +43,9 @@ export type MaterialAssessment = {
   material: string;
   unit: string;
   rows: RowAssessment[];
+  bomQuantity?: string;
+  onHandInventory?: string;
+  leadTimeDays?: number;
   recommendedOrderQuantity?: string;
   supplier?: string;
   latestSafeOrderDate?: string;

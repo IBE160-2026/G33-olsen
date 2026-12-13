@@ -139,3 +139,131 @@ describe('weekly production editor', () => {
     expect(screen.queryByText('45 kg')).toBeNull();
   });
 });
+
+
+describe('material inspection', () => {
+  it('opens the mobile sheet, traps focus, and restores focus on Escape', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const button = screen.getByRole('button', { name: /Inspect Blueberry puree/ });
+    await user.click(button);
+    const dialog = within(screen.getByRole('dialog', { name: 'Material detail: Blueberry puree' }));
+    expect(dialog.getAllByText('180 kg').length).toBeGreaterThan(0);
+    expect(dialog.getByText('0.15 kg')).toBeInTheDocument();
+    expect(dialog.getAllByText('45 kg').length).toBeGreaterThan(0);
+    const close = dialog.getByRole('button', { name: 'Close detail' });
+    expect(close).toHaveFocus();
+    await user.tab();
+    expect(close).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(button).toHaveFocus();
+  });
+
+  it('updates selected desktop detail after edits and clears it on a scenario switch', async () => {
+    const user = userEvent.setup();
+    const previousWidth = window.innerWidth;
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1280 });
+    try {
+      render(<App />);
+      await user.click(screen.getByRole('button', { name: /Inspect Blueberry puree/ }));
+      const pane = within(screen.getByRole('complementary', { name: 'Material detail' }));
+      expect(pane.getAllByText('45 kg').length).toBeGreaterThan(0);
+      await user.click(screen.getByRole('button', { name: /Edit plan for/ }));
+      const field = screen.getByLabelText('Planned cups');
+      await user.clear(field);
+      await user.type(field, '2000{Enter}');
+      expect(pane.getAllByText('120 kg').length).toBeGreaterThan(0);
+      await user.selectOptions(screen.getByLabelText('Demo Scenario'), 'scenario-packaging-shortage');
+      expect(pane.queryByText('120 kg')).toBeNull();
+      expect(pane.getByText('Select a material to inspect its calculation basis.')).toBeInTheDocument();
+    } finally { Object.defineProperty(window, 'innerWidth', { configurable: true, value: previousWidth }); }
+  });
+});
+
+
+it('groups actions in urgency order and selects the chosen material', async () => {
+  const user = userEvent.setup();
+  const root = createBaseline();
+  const scenario = root.scenarios[root.activeScenarioId];
+  const material = scenario.materials[0]!;
+  scenario.materials = [
+    { ...material, id: 'blocked', name: 'Blocked', bomQuantity: '0' },
+    { ...material, id: 'unavailable', name: 'Unavailable', inventory: '0', leadTimeDays: -1 },
+    { ...material, id: 'soon', name: 'Soon', inventory: '0', leadTimeDays: 3 },
+    { ...material, id: 'today', name: 'Today', inventory: '0', leadTimeDays: 7 },
+    { ...material, id: 'overdue', name: 'Late', inventory: '0', leadTimeDays: 8 },
+  ];
+  const storage: StoragePort = { load: () => ({ kind: 'valid', root }), save: () => ({ ok: true }) };
+  render(<App storage={storage} />);
+  const actions = within(screen.getByRole('region', { name: 'Action list' }));
+  expect(actions.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual(['Overdue', 'Order today', 'Order soon', 'Deadline unavailable', 'Calculation blocked']);
+  const soon = actions.getByRole('button', { name: /Order soon — Soon/ });
+  await user.click(soon);
+  expect(screen.getByRole('dialog', { name: 'Material detail: Soon' })).toBeInTheDocument();
+  expect(soon).toHaveAttribute('aria-pressed', 'true');
+});
+
+it('does not stack a detail sheet over an editor when resizing from desktop', async () => {
+  const user = userEvent.setup();
+  const previousWidth = window.innerWidth;
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1280 });
+  try {
+    render(<App />);
+    await user.click(screen.getByRole('button', { name: /Inspect Blueberry puree/ }));
+    await user.click(screen.getByRole('button', { name: /Edit plan for/ }));
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 });
+    fireEvent(window, new Event('resize'));
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    expect(screen.getByRole('dialog', { name: 'Edit production plan' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('button', { name: /Edit plan for/ })).toHaveFocus();
+  } finally { Object.defineProperty(window, 'innerWidth', { configurable: true, value: previousWidth }); }
+});
+
+it('moves focus into the desktop pane when a sheet becomes a pane', async () => {
+  const user = userEvent.setup();
+  const previousWidth = window.innerWidth;
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 });
+  try {
+    render(<App />);
+    await user.click(screen.getByRole('button', { name: /Inspect Blueberry puree/ }));
+    expect(screen.getByRole('button', { name: 'Close detail' })).toHaveFocus();
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1280 });
+    fireEvent(window, new Event('resize'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Close detail' })).toHaveFocus();
+  } finally { Object.defineProperty(window, 'innerWidth', { configurable: true, value: previousWidth }); }
+});
+
+it('restores focus to the scenario control when an action disappears after an edit', async () => {
+  const user = userEvent.setup();
+  const previousWidth = window.innerWidth;
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1280 });
+  try {
+    render(<App />);
+    const actions = within(screen.getByRole('region', { name: 'Action list' }));
+    await user.click(actions.getByRole('button', { name: /Blueberry puree/ }));
+    await user.click(screen.getByRole('button', { name: /Edit plan for/ }));
+    const field = screen.getByLabelText('Planned cups');
+    await user.clear(field);
+    await user.type(field, '1{Enter}');
+    await user.click(screen.getByRole('button', { name: 'Close detail' }));
+    expect(screen.getByLabelText('Demo Scenario')).toHaveFocus();
+  } finally { Object.defineProperty(window, 'innerWidth', { configurable: true, value: previousWidth }); }
+});
+
+it('clears selected material when resetting demo data', async () => {
+  const user = userEvent.setup();
+  const previousWidth = window.innerWidth;
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1280 });
+  try {
+    render(<App />);
+    await user.click(screen.getByRole('button', { name: /Inspect Blueberry puree/ }));
+    await user.click(screen.getByRole('button', { name: 'Reset demo data' }));
+    await user.click(screen.getByRole('button', { name: 'Confirm reset demo data' }));
+    expect(screen.queryByRole('heading', { name: 'Material detail: Blueberry puree' })).toBeNull();
+    expect(screen.getByText('Select a material to inspect its calculation basis.')).toBeInTheDocument();
+  } finally { Object.defineProperty(window, 'innerWidth', { configurable: true, value: previousWidth }); }
+});

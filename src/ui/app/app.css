@@ -21,3 +21,31 @@
   .production-plan td[data-label]::before { content: attr(data-label) ': '; font-weight: 700; }
   .dialog:has(form) { width: 100%; max-width: none; height: 100dvh; }
 }
+
+@media (min-width: 1280px) {
+  main { max-width: none; }
+  .shell { grid-template-columns: 8rem minmax(0, 1fr) minmax(19rem, 26rem); gap: 1rem; }
+  .detail-pane { align-self: start; position: sticky; top: 1rem; max-height: calc(100dvh - 2rem); overflow-y: auto; background: white; border: 1px solid #ccd5e0; padding: 1rem; }
+  .shell th, .shell td { padding: .4rem; }
+}
+.action-list { padding: 0; list-style: none; }
+.action-list button { width: 100%; text-align: left; padding: .6rem; background: white; border: 1px solid #a8b8ca; }
+.action-list button[aria-pressed="true"], .material-assessment button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px #1267d6; }
+.material-assessment h3 button { font-size: inherit; font-weight: inherit; }
+.material-detail dl { display: grid; gap: .5rem; }
+.material-detail dl div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .5rem; }
+.material-detail dt { font-weight: 700; }
+.material-detail dd { margin: 0; overflow-wrap: anywhere; }
+.detail-row { border-top: 1px solid #ccd5e0; }
+.detail-row h4 { margin-bottom: .5rem; }
+@media (max-width: 1279px) {
+  .backdrop:has(.material-detail) { place-items: stretch end; }
+  .dialog:has(.material-detail) { width: min(30rem, 100%); max-width: none; height: 100dvh; }
+}
+@media (max-width: 900px) {
+  .production-plan, .production-plan tbody, .production-plan tr, .production-plan td, .assessment-trace, .assessment-trace tbody, .assessment-trace tr, .assessment-trace td { display: block; }
+  .production-plan thead, .assessment-trace thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .production-plan tr, .assessment-trace tr { border-bottom: 2px solid #bfd0e8; padding: .5rem 0; }
+  .production-plan td, .assessment-trace td { box-sizing: border-box; width: 100%; border: 0; padding: .25rem 0; }
+  .production-plan td[data-label]::before, .assessment-trace td[data-label]::before { content: attr(data-label) ': '; font-weight: 700; }
+}

@@ -18,19 +18,43 @@ const browserStorage = (() => {
 export function App({ storage = browserStorage }: { storage?: StoragePort } = {}): React.JSX.Element {
   const [state, setState] = useState<AppState>(() => initialize(storage));
   const [confirming, setConfirming] = useState(false);
+  const [selectedMaterial, setSelectedMaterial] = useState<string>();
+  const [narrow, setNarrow] = useState(() => window.innerWidth < 1280);
+  const materialButton = useRef<HTMLButtonElement | null>(null);
+  const returnDetailFocus = useRef(false);
+  const restoreFocus = (target: HTMLElement | null) => {
+    queueMicrotask(() => (target?.isConnected ? target : document.getElementById('scenario'))?.focus());
+  };
+  useEffect(() => {
+    const resize = () => {
+      returnDetailFocus.current = window.innerWidth >= 1280 && Boolean(document.activeElement?.closest('[role=dialog] .material-detail'));
+      setNarrow(window.innerWidth < 1280);
+    };
+    window.addEventListener('resize', resize);
+    return () => window.removeEventListener('resize', resize);
+  }, []);
+  const closeMaterial = () => { setSelectedMaterial(undefined); restoreFocus(materialButton.current); };
   const [editor, setEditor] = useState<{ context: EditContext; plan: ProductionPlan; commandId: string }>();
+  useEffect(() => {
+    if (narrow && (editor || confirming)) setSelectedMaterial(undefined);
+    if (!narrow && returnDetailFocus.current) {
+      returnDetailFocus.current = false;
+      document.querySelector<HTMLButtonElement>('.detail-pane .material-detail button')?.focus();
+    }
+  }, [narrow, editor, confirming]);
   const editButton = useRef<HTMLButtonElement | null>(null);
   const closeEditor = () => {
     setEditor(undefined);
-    queueMicrotask(() => editButton.current?.focus());
+    restoreFocus(editButton.current);
   };
   const resetButton = useRef<HTMLButtonElement>(null);
   const closeDialog = () => {
     setConfirming(false);
-    queueMicrotask(() => resetButton.current?.focus());
+    restoreFocus(resetButton.current);
   };
   const reset = () => {
     setState(resetDemoData(state, storage));
+    setSelectedMaterial(undefined);
     closeDialog();
   };
 
@@ -40,6 +64,8 @@ export function App({ storage = browserStorage }: { storage?: StoragePort } = {}
 
   const scenario = state.root.scenarios[state.root.activeScenarioId];
   const assessment = calculateWeeklyAssessment(scenario);
+  const selected = assessment.materials.find((material) => material.materialId === selectedMaterial);
+  const selectMaterial = (material: MaterialAssessment, button: HTMLButtonElement) => { materialButton.current = button; setSelectedMaterial(material.materialId); };
   function saveEdit(command: PlanEditCommand): EditRejection | undefined {
     if (state.kind !== 'ready') return { kind: 'stale-context' };
     const result = updateOutstandingPlan(state.root, storage, command);
@@ -54,16 +80,17 @@ export function App({ storage = browserStorage }: { storage?: StoragePort } = {}
     return result;
   }
   return <main>
-    <div inert={confirming || Boolean(editor)}>
+    <div inert={confirming || Boolean(editor) || Boolean(selected && narrow && !confirming && !editor)}>
       <header className="context"><p><strong>Demo Scenario:</strong> {scenario.name} ({scenario.id})</p><p><strong>ISO week:</strong> {scenario.isoWeek}</p><p><strong>Planning Date:</strong> {scenario.planningDate}</p><p>Current-state demo</p></header>
       <section className="shell">
         <nav aria-label="Primary"><strong>Plan &amp; Alerts</strong></nav>
         <section>
           <h1>Operational Workbench</h1>
           <label htmlFor="scenario">Demo Scenario</label>
-          <select id="scenario" value={scenario.id} onChange={(event) => setState(selectScenario(state, storage, event.target.value))}>
+          <select id="scenario" value={scenario.id} onChange={(event) => { setSelectedMaterial(undefined); setState(selectScenario(state, storage, event.target.value)); }}>
             {scenarioIds.map((id) => <option key={id} value={id}>{state.root.scenarios[id].name}</option>)}
           </select>
+          <ActionList materials={assessment.materials} selectedId={selectedMaterial} onSelect={selectMaterial} />
           <h2>Weekly Production Plan</h2>
           <table className="production-plan" aria-label="Weekly Production Plan">
             <thead><tr><th>Product</th><th>Production date</th><th>Planned cups</th><th>Status</th><th>Action</th></tr></thead>
@@ -78,12 +105,14 @@ export function App({ storage = browserStorage }: { storage?: StoragePort } = {}
                 }}>Edit plan</button>}</td>
             </tr>)}</tbody>
           </table>
-          <WeeklyAssessment materials={assessment.materials} scenarioName={scenario.name} />
+          <WeeklyAssessment materials={assessment.materials} scenarioName={scenario.name} selectedId={selectedMaterial} onSelect={selectMaterial} />
           <section className="settings"><h2>Demo settings</h2><button ref={resetButton} onClick={() => setConfirming(true)}>Reset demo data</button></section>
         </section>
+        {!narrow && <aside className="detail-pane" aria-label="Material detail">{selected ? <MaterialDetail material={selected} onClose={closeMaterial} /> : <p>Select a material to inspect its calculation basis.</p>}</aside>}
       </section>
     </div>
-    <p role="status" aria-live="polite">{state.notice}</p>
+    <p role="status" aria-live="polite">{state.notice}{selected ? ` Material detail updated for ${selected.material}.` : ""}</p>
+    {selected && narrow && !confirming && !editor && <Dialog titleId="detail-title" onCancel={closeMaterial}><MaterialDetail material={selected} onClose={closeMaterial} /></Dialog>}
     {confirming && <ResetDialog onCancel={closeDialog} onConfirm={reset} />}
     {editor && <PlanEditor {...editor} onCancel={closeEditor} onSave={saveEdit} />}
   </main>;
@@ -140,17 +169,50 @@ function PlanEditor({ plan, context, commandId, onSave, onCancel }: {
   </Dialog>;
 }
 
-function WeeklyAssessment({ materials, scenarioName }: { materials: MaterialAssessment[]; scenarioName: string }): React.JSX.Element {
-  return <section className="assessment" aria-labelledby="assessment-title"><h2 id="assessment-title">Weekly material assessment</h2><p className="sr-only" aria-live="polite">Weekly material assessment updated for {scenarioName}.</p>{materials.map((material) => <article className="material-assessment" key={material.materialId}><h3>{material.material}</h3><dl className="assessment-summary"><div><dt>Recommended Order Quantity</dt><dd>{material.recommendedOrderQuantity ? `${material.recommendedOrderQuantity} ${material.unit}` : 'No purchase recommendation'}</dd></div><div><dt>State</dt><dd>{stateLabel(material)}</dd></div><div><dt>Latest Safe Order Date</dt><dd>{material.latestSafeOrderDate ?? (material.urgency === 'deadline-unavailable' ? 'Deadline unavailable' : 'Not applicable')}</dd></div></dl><table className="assessment-trace"><caption>Calculation trace for {material.material}</caption><thead><tr><th>Production Date</th><th>Gross Need</th><th>Allocated Quantity</th><th>Available Quantity</th><th>Net Need</th></tr></thead><tbody>{material.rows.map((row) => <Fragment key={row.planId}><tr><td data-label="Production Date">{row.productionDate}</td><td data-label="Gross Need">{row.grossNeed === undefined ? 'Calculation blocked' : `${row.grossNeed} ${material.unit}`}</td><td data-label="Allocated Quantity">{row.allocatedQuantity === undefined ? 'Calculation blocked' : `${row.allocatedQuantity} ${material.unit}`}</td><td data-label="Available Quantity">{row.availableQuantity === undefined ? 'Calculation blocked' : `${row.availableQuantity} ${material.unit}`}</td><td data-label="Net Need">{row.netNeed === undefined ? 'Calculation blocked' : `${row.netNeed} ${material.unit}`}</td></tr>{row.diagnostics.length > 0 && <tr className="row-diagnostics" key={`${row.planId}-diagnostics`}><td colSpan={5}><ul>{row.diagnostics.map((message) => <li key={message}>{message}</li>)}</ul></td></tr>}</Fragment>)}</tbody></table>{material.diagnostics.length > 0 && <ul className="diagnostics">{[...new Set(material.diagnostics)].map((message) => <li key={message}>{message}</li>)}</ul>}</article>)}</section>;
+function WeeklyAssessment({ materials, scenarioName, selectedId, onSelect }: { materials: MaterialAssessment[]; scenarioName: string; selectedId?: string; onSelect: (material: MaterialAssessment, button: HTMLButtonElement) => void }): React.JSX.Element {
+  return <section className="assessment" aria-labelledby="assessment-title"><h2 id="assessment-title">Weekly material assessment</h2><p className="sr-only" aria-live="polite">Weekly material assessment updated for {scenarioName}.</p>{materials.map((material) => <article className="material-assessment" key={material.materialId}><h3><button type="button" aria-pressed={selectedId === material.materialId} aria-label={`Inspect ${material.material}, production ${material.rows.map((row) => row.productionDate).join(", ")}`} onClick={(event) => onSelect(material, event.currentTarget)}>{material.material}</button></h3><dl className="assessment-summary"><div><dt>Recommended Order Quantity</dt><dd>{material.recommendedOrderQuantity ? `${material.recommendedOrderQuantity} ${material.unit}` : material.urgency === 'calculation-blocked' ? 'Calculation blocked' : 'No purchase recommendation'}</dd></div><div><dt>State</dt><dd>{stateLabel(material)}</dd></div><div><dt>Latest Safe Order Date</dt><dd>{material.latestSafeOrderDate ?? (material.urgency === 'deadline-unavailable' ? 'Deadline unavailable' : 'Not applicable')}</dd></div></dl><table className="assessment-trace"><caption>Calculation trace for {material.material}</caption><thead><tr><th>Production Date</th><th>Gross Need</th><th>Allocated Quantity</th><th>Available Quantity</th><th>Net Need</th></tr></thead><tbody>{material.rows.map((row) => <Fragment key={row.planId}><tr><td data-label="Production Date">{row.productionDate}</td><td data-label="Gross Need">{row.grossNeed === undefined ? 'Calculation blocked' : `${row.grossNeed} ${material.unit}`}</td><td data-label="Allocated Quantity">{row.allocatedQuantity === undefined ? 'Calculation blocked' : `${row.allocatedQuantity} ${material.unit}`}</td><td data-label="Available Quantity">{row.availableQuantity === undefined ? 'Calculation blocked' : `${row.availableQuantity} ${material.unit}`}</td><td data-label="Net Need">{row.netNeed === undefined ? 'Calculation blocked' : `${row.netNeed} ${material.unit}`}</td></tr>{row.diagnostics.length > 0 && <tr className="row-diagnostics" key={`${row.planId}-diagnostics`}><td colSpan={5}><ul>{row.diagnostics.map((message) => <li key={message}>{message}</li>)}</ul></td></tr>}</Fragment>)}</tbody></table>{material.diagnostics.length > 0 && <ul className="diagnostics">{[...new Set(material.diagnostics)].map((message) => <li key={message}>{message}</li>)}</ul>}</article>)}</section>;
 }
 
 function stateLabel(material: MaterialAssessment): string {
   if (material.urgency === 'no-shortage') return 'No purchase recommendation';
+  if (material.urgency === 'order-soon') return 'Order soon';
   if (material.urgency === 'order-today') return 'Order today';
   if (material.urgency === 'overdue') return `Overdue by ${material.overdueDays} calendar days`;
   if (material.urgency === 'deadline-unavailable') return 'Deadline unavailable';
   if (material.urgency === 'calculation-blocked') return 'Calculation blocked';
   return 'Order scheduled';
+}
+
+const actionOrder: Record<string, number> = { overdue: 0, 'order-today': 1, 'order-soon': 2, 'deadline-unavailable': 3, 'calculation-blocked': 4 };
+function ActionList({ materials, selectedId, onSelect }: { materials: MaterialAssessment[]; selectedId?: string; onSelect: (material: MaterialAssessment, button: HTMLButtonElement) => void }): React.JSX.Element {
+  const actions = materials.filter((material) => material.urgency in actionOrder).sort((a, b) => actionOrder[a.urgency] - actionOrder[b.urgency]);
+  const groups = ['overdue', 'order-today', 'order-soon', 'deadline-unavailable', 'calculation-blocked'];
+  const groupTitles: Record<string, string> = { overdue: 'Overdue', 'order-today': 'Order today', 'order-soon': 'Order soon', 'deadline-unavailable': 'Deadline unavailable', 'calculation-blocked': 'Calculation blocked' };
+  return <section aria-labelledby="actions-title"><h2 id="actions-title">Action list</h2>{actions.length === 0 ? <p>No materials need attention.</p> : groups.map((group) => {
+    const items = actions.filter((material) => material.urgency === group);
+    return items.length === 0 ? null : <section key={group}><h3>{groupTitles[group]}</h3><ul className="action-list">{items.map((material) => <li key={material.materialId}><button type="button" aria-pressed={selectedId === material.materialId} onClick={(event) => onSelect(material, event.currentTarget)}><span aria-hidden="true">⚠ </span><strong>{stateLabel(material)} — {material.material}</strong><br />{material.recommendedOrderQuantity ? `${material.recommendedOrderQuantity} ${material.unit}` : material.diagnostics[0] ?? 'Calculation blocked'} · Production: {material.rows.filter((row) => row.netNeed !== '0').map((row) => `${row.product} ${row.productionDate}`).join(', ')}</button></li>)}</ul></section>;
+  })}</section>;
+}
+
+function MaterialDetail({ material, onClose }: { material: MaterialAssessment; onClose: () => void }): React.JSX.Element {
+  const quantity = (value?: string) => value === undefined ? 'Unavailable' : `${value} ${material.unit}`;
+  return <div className="material-detail"><h2 id="detail-title">Material detail: {material.material}</h2><button data-initial-focus onClick={onClose}>Close detail</button>
+    <p><span aria-hidden="true">● </span>{stateLabel(material)}</p>
+    <h3>Weekly material aggregate</h3><dl>
+      <div><dt>On-hand Inventory</dt><dd>{quantity(material.onHandInventory)}</dd></div>
+      <div><dt>Supplier</dt><dd>{material.supplier ?? 'Unavailable'}</dd></div>
+      <div><dt>Fixed Lead Time</dt><dd>{material.leadTimeDays === undefined ? 'Unavailable' : `${material.leadTimeDays} calendar days`}</dd></div>
+      <div><dt>Recommended Order Quantity</dt><dd>{material.recommendedOrderQuantity ? quantity(material.recommendedOrderQuantity) : material.urgency === 'calculation-blocked' ? 'Calculation blocked' : 'No purchase recommendation'}</dd></div>
+      <div><dt>Latest Safe Order Date</dt><dd>{material.latestSafeOrderDate ?? (material.urgency === 'no-shortage' ? 'Not applicable' : 'Unavailable')}</dd></div>
+    </dl>
+    <h3>Sequential production rows</h3>{material.rows.map((row) => <section className="detail-row" key={row.planId}><h4>{row.product} · {row.productionDate}</h4><dl>
+      <div><dt>Product</dt><dd>{row.product}</dd></div><div><dt>Production date</dt><dd>{row.productionDate}</dd></div>
+      <div><dt>Planned quantity</dt><dd>{row.productionQuantity ? `${row.productionQuantity} cups` : 'Unavailable'}</dd></div>
+      <div><dt>BOM quantity per cup</dt><dd>{quantity(material.bomQuantity)}</dd></div>
+      <div><dt>Gross Need</dt><dd>{quantity(row.grossNeed)}</dd></div><div><dt>Available Quantity before allocation</dt><dd>{quantity(row.availableQuantity)}</dd></div><div><dt>Allocated Quantity</dt><dd>{quantity(row.allocatedQuantity)}</dd></div><div><dt>Net Need</dt><dd>{quantity(row.netNeed)}</dd></div>
+    </dl></section>)}
+    {material.diagnostics.length > 0 && <ul className="diagnostics">{[...new Set(material.diagnostics)].map((message) => <li key={message}>{message}</li>)}</ul>}
+  </div>;
 }
 
 function ResetDialog({ onCancel, onConfirm }: { onCancel: () => void; onConfirm: () => void }): React.JSX.Element {
