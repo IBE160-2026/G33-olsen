@@ -14,6 +14,8 @@ Samordne storyen med eksisterende beregningsresultater og forklaringskontrakten.
 
 Utkastet til Story 1.5 beskriver deterministisk forklaring, tilgjengelige fakta og innkjøperens valg. Review med Advanced Elicitation og Party Mode presiserte delvise resultater, rekkefølge og tester. En eksisterende feilaktig maksimumsmelding er registrert som retting i storyen.
 
+Brukeren godkjente at en gyldig mangel med leverandør, men uten tilgjengelig frist eller hastetilstand, viser forslag om planendring og lagerkontroll. Forklaringskontrakten og storyutkastet er samordnet med beslutningen.
+
 ### Åpne punkter
 
-- Avklar foreslått valgpolicy når bestillingsfrist eller hastetilstand mangler, og godkjenn deretter spesifikasjonen for Story 1.5.
+- Godkjenn spesifikasjonen for Story 1.5 før implementering.
