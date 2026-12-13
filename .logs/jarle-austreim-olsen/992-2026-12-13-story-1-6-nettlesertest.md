@@ -14,6 +14,8 @@ Velge nettlesetestrammeverk og beskrive test av scenarioer, redigering, tilbakes
 
 Utkastet velger Playwright med Chromium og dekker de tre scenarioene med dokumenterte før- og etterverdier. Epic 1-konteksten er oppdatert etter den godkjente kontraktspresiseringen.
 
+Etter review er testkravene presisert for unike test-ID-er, nettverkskontroll, scenarioisolering, faktiske ukegrenser, brukergrensesnitt, 200 % nettleserzoom og sporbarhet mellom krav og tester.
+
 ### Åpne punkter
 
 - Godkjenn Story 1.6-spesifikasjonen før testoppsettet implementeres.
