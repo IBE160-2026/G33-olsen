@@ -1,6 +1,7 @@
 # Åpne punkter
 
-- [ ] 2026-12-13 [Story 1.4 – planlegging av beregningsgrunnlag](994-2026-12-13-story-1-4-planlegging.md) — Avklar tidshorisonten for «Order soon» i handlingslisten.
+- [x] 2026-12-13 [Story 1.4 – planlegging av beregningsgrunnlag](994-2026-12-13-story-1-4-planlegging.md) — Avklar tidshorisonten for «Order soon» i handlingslisten. (løst 2026-12-13: sju kalenderdager)
+- [ ] 2026-12-13 [Story 1.4 – beregningsgrunnlag](994-2026-12-13-story-1-4-planlegging.md) — Gjennomfør menneskelig gjennomgang og kontroller faktisk nettleserzoom på 200 %.
 
 - [ ] 2026-12-13 [Story 1.3 – rediger produksjonsplan](995-2026-12-13-17-01-00-story-1-3-produksjonsplan.md) — Gjennomfør menneskelig gjennomgang av Story 1.3 før den settes til ferdig.
 

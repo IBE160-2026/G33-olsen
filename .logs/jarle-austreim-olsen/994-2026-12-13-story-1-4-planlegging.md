@@ -12,8 +12,10 @@ Undersøke kravene og formulere en spesifikasjon for implementering.
 
 ### Resultat
 
-Opprettet et utkast med detaljpanel, handlingsliste og testkrav. Story 1.3 står fortsatt til menneskelig gjennomgang.
+Detaljpanel og prioritert handlingsliste er implementert. «Order soon» gjelder én til sju kalenderdager før siste trygge bestillingsdato. Story 1.3 står fortsatt til menneskelig gjennomgang.
+
+Gjennomgangen rettet fokus, skjermstørrelse og delvise beregninger. 70 tester, bygg og lint besto. Chrome er kontrollert ved 390 og 1280 piksler, samt 640 CSS-piksler som tilnærming til 200 % zoom. Implementasjonen er lagret i lokal commit `9edfde4`.
 
 ### Åpne punkter
 
-- Avklar hvor mange dager før bestillingsfristen «Order soon» skal vises.
+- Gjennomfør menneskelig gjennomgang av Story 1.4. Kontroller nettleserens faktiske 200 % zoom.
