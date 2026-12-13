@@ -1,5 +1,7 @@
 # Åpne punkter
 
+- [ ] 2026-12-13 [Story 1.5 – forklaring og valg](993-2026-12-13-story-1-5-forklaring.md) — Gjennomgå og godkjenn spesifikasjonen før implementering.
+
 - [x] 2026-12-13 [Story 1.4 – planlegging av beregningsgrunnlag](994-2026-12-13-story-1-4-planlegging.md) — Avklar tidshorisonten for «Order soon» i handlingslisten. (løst 2026-12-13: sju kalenderdager)
 - [ ] 2026-12-13 [Story 1.4 – beregningsgrunnlag](994-2026-12-13-story-1-4-planlegging.md) — Gjennomfør menneskelig gjennomgang og kontroller faktisk nettleserzoom på 200 %.
 
