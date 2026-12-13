@@ -1,5 +1,7 @@
 # Åpne punkter
 
+- [ ] 2026-12-13 [Story 1.6 – nettlesertest](992-2026-12-13-story-1-6-nettlesertest.md) — Godkjenn spesifikasjonen før implementering.
+
 - [x] 2026-12-13 [Story 1.5 – forklaring og valg](993-2026-12-13-story-1-5-forklaring.md) — Godkjenn spesifikasjonen før implementering. (løst 2026-12-13)
 - [ ] 2026-12-13 [Story 1.5 – forklaring og valg](993-2026-12-13-story-1-5-forklaring.md) — Gjennomfør menneskelig gjennomgang av Story 1.5.
 - [ ] 2026-12-13 [Story 1.5 – forklaring og valg](993-2026-12-13-story-1-5-forklaring.md) — Samordne MRP-R3 ved ugyldig produksjonsdato og avklar diagnostikk for frister utenfor støttet datointervall.
