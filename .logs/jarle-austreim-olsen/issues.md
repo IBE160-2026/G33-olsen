@@ -1,5 +1,7 @@
 # Åpne punkter
 
+- [ ] 2026-12-13 [Story 1.4 – planlegging av beregningsgrunnlag](994-2026-12-13-story-1-4-planlegging.md) — Avklar tidshorisonten for «Order soon» i handlingslisten.
+
 - [ ] 2026-12-13 [Story 1.3 – rediger produksjonsplan](995-2026-12-13-17-01-00-story-1-3-produksjonsplan.md) — Gjennomfør menneskelig gjennomgang av Story 1.3 før den settes til ferdig.
 
 - [x] 2026-12-12 [Story 1.2 – transparent ukentlig materialvurdering](996-2026-12-12-19-35-story-1-2-materialvurdering.md) — Gjennomfør menneskelig gjennomgang før historien flyttes fra `review` til `done`. (løst 2026-12-13)
