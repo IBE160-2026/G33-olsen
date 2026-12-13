@@ -12,8 +12,8 @@ Samordne storyen med eksisterende beregningsresultater og forklaringskontrakten.
 
 ### Resultat
 
-Utkastet til Story 1.5 beskriver deterministisk forklaring, tilgjengelige fakta og innkjøperens valg.
+Utkastet til Story 1.5 beskriver deterministisk forklaring, tilgjengelige fakta og innkjøperens valg. Review med Advanced Elicitation og Party Mode presiserte delvise resultater, rekkefølge og tester. En eksisterende feilaktig maksimumsmelding er registrert som retting i storyen.
 
 ### Åpne punkter
 
-- Gjennomgå og godkjenn spesifikasjonen for Story 1.5 før implementering.
+- Avklar foreslått valgpolicy når bestillingsfrist eller hastetilstand mangler, og godkjenn deretter spesifikasjonen for Story 1.5.
