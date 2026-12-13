@@ -1,6 +1,6 @@
 # Åpne punkter
 
-- [ ] 2026-12-12 [Story 1.2 – transparent ukentlig materialvurdering](996-2026-12-12-19-35-story-1-2-materialvurdering.md) — Gjennomfør menneskelig gjennomgang før historien flyttes fra `review` til `done`.
+- [x] 2026-12-12 [Story 1.2 – transparent ukentlig materialvurdering](996-2026-12-12-19-35-story-1-2-materialvurdering.md) — Gjennomfør menneskelig gjennomgang før historien flyttes fra `review` til `done`. (løst 2026-12-13)
 
 - [x] 2026-11-29 [UX, arkitektur og epic-forberedelse](998-2026-11-29-21-54-25-ux-arkitektur-og-epic-forberedelse.md) — Godkjenn epic-strukturen og fortsett med story-opprettelse, sprintplanlegging og Increment 1-implementasjon. (løst 2026-12-10)
 
