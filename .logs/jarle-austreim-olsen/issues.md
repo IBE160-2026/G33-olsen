@@ -1,6 +1,6 @@
 # Åpne punkter
 
-- [ ] 2026-12-14 [Refleksjonsrapport](979-2026-12-14-19-22-33-refleksjonsrapport.md) — Fullfør personlige refleksjoner, bekreft gruppe- og verktøyopplysninger og kontroller tilgang til promptlogger og ordantall før innlevering.
+- [ ] 2026-12-14 [Refleksjonsrapport](979-2026-12-14-19-22-33-refleksjonsrapport.md) — Fullfør personlige refleksjoner, bekreft verktøyopplysninger og kontroller ordantall. Gjennomgå det midlertidige promptuttrekket for relevans, fullstendighet og personopplysninger før eventuell deling.
 
 - [ ] 2026-12-14 [GitHub-synkronisering](980-2026-12-14-19-18-19-github-synkronisering.md) — Gjennomgå nyere PRD-tilbakemelding fra faglærer opp mot ferdig løsning og dokumenter hva som er fulgt opp og hva som gjenstår. Brukerens utsettelse av KI-integrasjon gjelder fortsatt.
 
