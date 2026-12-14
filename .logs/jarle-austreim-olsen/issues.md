@@ -1,5 +1,8 @@
 # Åpne punkter
 
+- [ ] 2026-12-14 [Story 3.1 – leveringshistorikk](982-2026-12-14-18-44-54-story-3-1-leveringshistorikk.md) — Gjennomfør menneskelig gjennomgang før historien settes til ferdig.
+- [ ] 2026-12-14 [Story 3.1 – leveringshistorikk](982-2026-12-14-18-44-54-story-3-1-leveringshistorikk.md) — Fullfør leverandørrisiko og sammenligning i Story 3.2 og 3.3 hvis krav og tid tilsier det.
+
 - [ ] 2026-12-14 [Story 2.4 – produksjonsføring](984-2026-12-14-18-35-21-story-2-4-produksjonsforing.md) — Gjennomfør menneskelig gjennomgang før historien settes til ferdig.
 - [ ] 2026-12-14 [Story 2.4 – produksjonsføring](984-2026-12-14-18-35-21-story-2-4-produksjonsforing.md) — Vurder komplett lagerbevegelseslogg for historisk saldo ved en senere utvidelse; se deferred-work.md.
 
