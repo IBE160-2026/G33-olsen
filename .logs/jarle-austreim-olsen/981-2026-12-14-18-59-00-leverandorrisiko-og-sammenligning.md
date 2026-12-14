@@ -19,8 +19,10 @@ Story 3.2 viser kvalifisert historisk risiko og bevarer standardforklaringen ved
 
 Oppfølging: Uavhengig gjennomgang fant manglende faktisk ledetid og forsinkelse per levering, manglende UI-assertasjoner for forsinkelsesstatistikk og manglende nettlesertest for ufullstendig historikk og scenarioendring; dette ble rettet og testet. De 18 eksisterende nettlesertestene og den nye nettlesertesten passerte, sistnevnte separat. Sammenligningen besto tastatur- og layouttest ved faktisk 200 % Chromium-zoom. README og en ny leveransestatus ble oppdatert mot faglærerens tilbakemelding. En separat kopi med ny installasjon fra lokal npm-cache besto bygg og de 18 daværende nettlesertestene. Faglærer omtaler KI-forklaringen og ber om en plan for modellvalg, nøkkel, fallback og faktagrunnlag; integrasjonen er fortsatt utsatt etter brukerens instruks.
 
+Brukeren gjennomgikk og godkjente historisk leverandørrisiko (Story 3.2) 2026-12-14. Leverandørsammenligningen gjenstår til gjennomgang.
+
 ### Åpne punkter
 
-- Gjennomfør menneskelig gjennomgang av Story 3.2 og 3.3.
+- Gjennomfør menneskelig gjennomgang av Story 3.3.
 - KI-integrasjonen er utsatt etter brukerens ønske; oppgaveteksten er ikke funnet, så et eventuelt obligatorisk KI-krav er ikke verifisert.
 - Kontroller øvrige obligatoriske krav og eksamensdokumentasjon som allerede er ført i issues.md.
