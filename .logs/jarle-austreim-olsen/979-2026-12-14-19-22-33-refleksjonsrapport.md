@@ -24,6 +24,8 @@ Brukeren beskrev motivasjon fra ny jobb som innkjøper i et anonymt meieri, eget
 
 Undersøkelse av sesjonsfiler fant fire hovedsamtaler registrert fra VS Code med prosjektmappen, startet fra september til november, samt separate underagentfiler. Et privat, midlertidig uttrekk av 302 brukerrolle-meldinger ble laget i `/private/tmp/g33-promptuttrekk-til-gjennomgang.md`. Tre bildevedlegg og automatiske miljøblokker er utelatt. Uttrekket er ikke fullstendig verifisert, kan inneholde privat informasjon og må gjennomgås før det eventuelt deles; den midlertidige filen er ikke en varig sikkerhetskopi.
 
+Etter videre kontroll mot de fire hovedsamtalene ble uttrekket oppdatert: 304 tekstblokker ga 304 meldinger, med aktivitet fra 19. september til 14. desember 2026. Tre bildevedlegg og åtte automatiske miljøtekstblokker er utelatt; brukeren opplyser at bildene gjaldt innledende hjelp og trolig ikke er relevante. Tellingen gjelder den avgrensede kilden på kontrolltidspunktet og beviser ikke at alle mulige samtaler eller vedlegg er bevart. Uttrekket må fortsatt leses gjennom før deling.
+
 ### Åpne punkter
 
 - Fullfør personlige refleksjoner, bekreft gruppe- og verktøyopplysninger og kontroller promptlogger og ordantall før innlevering.
