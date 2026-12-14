@@ -5,7 +5,7 @@
 
 - [ ] 2026-12-14 [Story 2.3 – produksjonsforbruk](985-2026-12-14-18-16-56-plan-og-story-2-3.md) — Gjennomfør menneskelig gjennomgang av forhåndsvisningen før godkjenning.
 - [ ] 2026-12-14 [Story 2.3 – produksjonsforbruk](985-2026-12-14-18-16-56-plan-og-story-2-3.md) — Vurder synkronisering mellom faner dersom demoen senere utvides til å støtte flere faner.
-- [ ] 2026-12-14 [Plan for resten](985-2026-12-14-18-16-56-plan-og-story-2-3.md) — Kontroller oppgavens obligatoriske krav, inkludert eventuelle krav til KI-verktøy og eksamensdokumentasjon.
+- [ ] 2026-12-14 [Plan for resten](985-2026-12-14-18-16-56-plan-og-story-2-3.md) — Kontroller oppgavens øvrige obligatoriske krav og eksamensdokumentasjon. Brukeren opplyste 2026-12-14 at Codex er tillatt.
 
 - [x] 2026-12-14 [Story 2.2 – bokføring](987-2026-12-14-14-16-04-story-2-2-bokforing.md) — Gjennomfør menneskelig gjennomgang før historien settes til ferdig. (godkjent 2026-12-14)
 
