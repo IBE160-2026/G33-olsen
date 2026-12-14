@@ -1,5 +1,9 @@
 # Deferred Work
 
+- source_spec: `.docs/implementation-artifacts/spec-1-6-verify-the-keyless-core-browser-flow.md`
+  summary: Update the older README implementation and setup description and rehearse it from a clean checkout in Story 1.7.
+  evidence: The existing README predates the implemented application and does not provide a complete clean-start walkthrough; Story 1.6 adds browser test commands only.
+
 - source_spec: `.docs/planning-artifacts/prds/prd-G33-Olsen-2026-10-18/prd.md#fr-25-record-goods-receipt-and-deviations`
   summary: Consider date-effective delivery and inventory calculations after the required first-version flows are stable.
   evidence: User explicitly deferred more complex delivery-date calculations. V1 posts only actual receipts dated on or before the scenario Planning Date and excludes expected future deliveries from current stock. A later extension could compare expected receipt dates with production dates and calculate availability over time; historical as-of balances and cross-week supply planning would need their own agreed rules and fixtures. This is a possible later feature, not a v1 commitment.

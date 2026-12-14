@@ -18,6 +18,18 @@ De tre opprinnelige fiktive scenariene og egne regneeksempler for lagerbevegelse
 
 Første byggetrinn er behovsberegning, mangelvarsler og bestillingsfrister uten innlogging eller API-nøkkel. Deretter følger mottak/forbruk, leverandøroppfølging og valgfri KI. Senere byggetrinn starter først når foregående flyt og tester er stabile.
 
+## Nettlesertester
+
+Installer Chromium for nettlesertestene og kjør den nøkkelfrie suiten:
+
+```sh
+npx playwright install chromium
+npm run test:e2e
+```
+
+Enhetstestene kjøres separat med `npm run test`.
+Nettlesersuiten bruker også en lokal testutvidelse for å kontrollere faktisk nettleserzoom ved 200 %.
+
 ## Medlemmer
 
 - Jarle Austreim Olsen
