@@ -1,5 +1,8 @@
 # Åpne punkter
 
+- [ ] 2026-12-14 [Story 2.4 – produksjonsføring](984-2026-12-14-18-35-21-story-2-4-produksjonsforing.md) — Gjennomfør menneskelig gjennomgang før historien settes til ferdig.
+- [ ] 2026-12-14 [Story 2.4 – produksjonsføring](984-2026-12-14-18-35-21-story-2-4-produksjonsforing.md) — Vurder komplett lagerbevegelseslogg for historisk saldo ved en senere utvidelse; se deferred-work.md.
+
 - [ ] 2026-12-14 [Story 2.3 – produksjonsforbruk](985-2026-12-14-18-16-56-plan-og-story-2-3.md) — Gjennomfør menneskelig gjennomgang av forhåndsvisningen før godkjenning.
 - [ ] 2026-12-14 [Story 2.3 – produksjonsforbruk](985-2026-12-14-18-16-56-plan-og-story-2-3.md) — Vurder synkronisering mellom faner dersom demoen senere utvides til å støtte flere faner.
 - [ ] 2026-12-14 [Plan for resten](985-2026-12-14-18-16-56-plan-og-story-2-3.md) — Kontroller oppgavens obligatoriske krav, inkludert eventuelle krav til KI-verktøy og eksamensdokumentasjon.
