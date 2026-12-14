@@ -1,5 +1,7 @@
 # Åpne punkter
 
+- [ ] 2026-12-14 [Refleksjonsrapport](979-2026-12-14-19-22-33-refleksjonsrapport.md) — Fullfør personlige refleksjoner, bekreft gruppe- og verktøyopplysninger og kontroller tilgang til promptlogger og ordantall før innlevering.
+
 - [ ] 2026-12-14 [GitHub-synkronisering](980-2026-12-14-19-18-19-github-synkronisering.md) — Gjennomgå nyere PRD-tilbakemelding fra faglærer opp mot ferdig løsning og dokumenter hva som er fulgt opp og hva som gjenstår. Brukerens utsettelse av KI-integrasjon gjelder fortsatt.
 
 - [x] 2026-12-14 [Story 3.1 – leveringshistorikk](982-2026-12-14-18-44-54-story-3-1-leveringshistorikk.md) — Gjennomfør menneskelig gjennomgang før historien settes til ferdig. (godkjent 2026-12-14)

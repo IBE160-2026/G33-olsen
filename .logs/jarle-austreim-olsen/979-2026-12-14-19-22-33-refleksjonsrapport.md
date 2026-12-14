@@ -1,0 +1,19 @@
+# Refleksjonsrapport
+
+## 2026-12-14 kl. 19:22 — Jarle Austreim Olsen
+
+### Oppgave
+
+Les malen i Nedlastinger og lag et utkast som skiller dokumenterbare prosjektfakta fra brukerens personlige refleksjoner.
+
+### Plan
+
+Følg malens kapitler, bruk prosjektets planverk, tester, logger og lærertilbakemeldinger, og marker opplysninger som krever brukerens svar.
+
+### Resultat
+
+Utkastet ligger i `.docs/eksamensdokumentasjon/refleksjonsrapport-utkast.md`. Det beskriver faktisk gjennomført arbeid og begrensninger og markerer KI-integrasjon i appen som utsatt. Malens krav om promptlogger er tatt med uten å påstå at en komplett ordrett logg finnes. Malen i Nedlastinger er ikke endret. Utkastet er omtrent 2182 ord inkludert arbeidsmerknader og er ikke ferdig for innlevering.
+
+### Åpne punkter
+
+- Fullfør personlige refleksjoner, bekreft gruppe- og verktøyopplysninger og kontroller promptlogger og ordantall før innlevering.
