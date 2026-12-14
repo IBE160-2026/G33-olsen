@@ -14,6 +14,8 @@ Kontroller faktisk implementasjon og forklar oppsettet tydelig for sensor uten �
 
 README sier nå eksplisitt at den implementerte appen ikke trenger API-nøkkel og ikke kaller en KI-tjeneste. `.env.example` er merket som et eksempel for fremtidig integrasjon, og `.gitignore` ignorerer lokale nøkkelfiler. KI-integrasjon er fortsatt utsatt etter brukerens ønske. Formatkontroll og `git diff --check` passerte.
 
+Brukeren ba om å laste opp API-dokumentasjonen, men holde refleksjonsrapporten lokal for egen innlevering i WiseFlow. Dokumentasjonen er lagret i commit `95afffd`; opplastingen følger etter loggføring. Rapportutkastet er ikke tatt med i committen.
+
 ### Åpne punkter
 
 - Kontroller om oppgaven krever KI-integrasjon i appen; dette er allerede ført i issues.md. Brukerens utsettelse gjelder til annet er avtalt.
