@@ -1,5 +1,7 @@
 # Åpne punkter
 
+- [ ] 2026-12-14 [GitHub-synkronisering](980-2026-12-14-19-18-19-github-synkronisering.md) — Gjennomgå nyere PRD-tilbakemelding fra faglærer opp mot ferdig løsning og dokumenter hva som er fulgt opp og hva som gjenstår. Brukerens utsettelse av KI-integrasjon gjelder fortsatt.
+
 - [x] 2026-12-14 [Story 3.1 – leveringshistorikk](982-2026-12-14-18-44-54-story-3-1-leveringshistorikk.md) — Gjennomfør menneskelig gjennomgang før historien settes til ferdig. (godkjent 2026-12-14)
 - [x] 2026-12-14 [Story 3.1 – leveringshistorikk](982-2026-12-14-18-44-54-story-3-1-leveringshistorikk.md) — Implementer leverandørrisiko og sammenligning i Story 3.2 og 3.3. (implementert 2026-12-14; gjennomgang gjenstår)
 - [x] 2026-12-14 [Story 3.2 og 3.3](981-2026-12-14-18-59-00-leverandorrisiko-og-sammenligning.md) — Gjennomfør menneskelig gjennomgang av leverandørrisiko og sammenligning. (godkjent 2026-12-14; sammenligningen er kontrollert ved faktisk 200 % Chromium-zoom)
