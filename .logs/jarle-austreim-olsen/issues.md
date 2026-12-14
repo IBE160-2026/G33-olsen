@@ -1,5 +1,8 @@
 # Åpne punkter
 
+- [ ] 2026-12-14 [Story 2.1 – varemottak](988-2026-12-14-14-05-31-story-2-1-varemottak.md) — Gjennomfør menneskelig gjennomgang før historien settes til ferdig.
+- [ ] 2026-12-14 [Story 2.1 – varemottak](988-2026-12-14-14-05-31-story-2-1-varemottak.md) — Implementer faktisk bokføring av mottak og koblet historikk i Story 2.2.
+
 - [x] 2026-12-14 [Story 1.7 – ren oppstart](991-2026-12-14-13-35-58-story-1-7-ren-oppstart.md) — Gjennomfør menneskelig gjennomgang av dokumentasjon og evidens før historien settes til ferdig. (godkjent samlet 2026-12-14)
 - [ ] 2026-12-14 [Story 1.7 – ren oppstart](991-2026-12-14-13-35-58-story-1-7-ren-oppstart.md) — Vurder senere om formateringskontrollen skal utvides fra dagens dokumenterte utvalg til hele kodebasen.
 
