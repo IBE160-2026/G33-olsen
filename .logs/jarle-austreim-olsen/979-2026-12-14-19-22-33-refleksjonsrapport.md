@@ -18,6 +18,8 @@ Brukeren opplyste senere at han jobbet alene, brukte Codex i dette miljøet med 
 
 Brukeren beskrev deretter bedre forståelse av KI-agenter, tydelige instrukser, god tid og definering i byggefasen, førstegangsbruk av GitHub, tro på at han kan lage egne produkter med KI og trygghet ved begrenset filtilgang. Dette er lagt inn som personlig erfaring; dokumentet presiserer forskjellen på begrenset skrivetilgang og generell sikkerhet.
 
+Brukeren ville ved en ny start planlagt enda grundigere og kanskje valgt et mindre prosjekt fordi fremdriften var tidkrevende, men opplevde prosjektet som utrolig kjekt. Dette er lagt inn i rapportens refleksjoner.
+
 ### Åpne punkter
 
 - Fullfør personlige refleksjoner, bekreft gruppe- og verktøyopplysninger og kontroller promptlogger og ordantall før innlevering.
