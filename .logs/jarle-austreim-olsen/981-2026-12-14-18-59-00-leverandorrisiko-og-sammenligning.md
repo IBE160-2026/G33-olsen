@@ -17,8 +17,10 @@ Story 3.2 viser kvalifisert historisk risiko og bevarer standardforklaringen ved
 
 146 enhets- og integrasjonstester, 18 nettlesertester, bygg og lint er grønne. Nettlesertestene ble kjørt på nytt etter en rettelse i testens fokusrekkefølge. Begge historiene er klare for gjennomgang, ikke menneskelig godkjent.
 
+Oppfølging kl. 19:03: Uavhengig gjennomgang fant manglende faktisk ledetid og forsinkelse per levering og manglende UI-assertasjoner for forsinkelsesstatistikk; dette ble rettet og testet. Sammenligningen besto tastatur- og layouttest ved faktisk 200 % Chromium-zoom. README og en ny leveransestatus ble oppdatert mot faglærerens tilbakemelding. En separat kopi med ny installasjon fra lokal npm-cache besto bygg og testene. Faglærer omtaler KI-forklaringen og ber om en plan for modellvalg, nøkkel, fallback og faktagrunnlag; integrasjonen er fortsatt utsatt etter brukerens instruks.
+
 ### Åpne punkter
 
-- Gjennomfør menneskelig gjennomgang av Story 3.2 og 3.3, uavhengig review av sammenligningen og kontroll av sammenligningen ved 200 % zoom.
+- Gjennomfør menneskelig gjennomgang av Story 3.2 og 3.3.
 - KI-integrasjonen er utsatt etter brukerens ønske; oppgaveteksten er ikke funnet, så et eventuelt obligatorisk KI-krav er ikke verifisert.
 - Kontroller øvrige obligatoriske krav og eksamensdokumentasjon som allerede er ført i issues.md.
