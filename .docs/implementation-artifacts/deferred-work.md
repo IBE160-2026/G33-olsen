@@ -1,5 +1,9 @@
 # Deferred Work
 
+- source_spec: `.docs/implementation-artifacts/spec-2-3-preview-production-completion-and-allocation-impact.md`
+  summary: Consider cross-tab synchronization and stale-preview detection if the single-instance demo is extended to multiple tabs.
+  evidence: Existing state is held in memory per tab and no storage-event synchronization or cross-tab locking is implemented; Story 2.3 is a non-mutating preview and must not imply otherwise.
+
 - source_spec: `.docs/implementation-artifacts/spec-1-6-verify-the-keyless-core-browser-flow.md`
   summary: Update the older README implementation and setup description and rehearse it from a clean checkout in Story 1.7.
   evidence: The existing README predates the implemented application and does not provide a complete clean-start walkthrough; Story 1.6 adds browser test commands only.

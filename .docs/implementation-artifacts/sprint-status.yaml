@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 12-10-2026 19:43
-last_updated: 12-14-2026 14:17
+last_updated: 12-14-2026 18:22
 project: G33-Olsen
 project_key: NOKEY
 tracking_system: file-system
@@ -48,7 +48,7 @@ development_status:
   epic-2: in-progress
   2-1-validate-and-preview-a-goods-receipt: done
   2-2-post-one-linked-goods-receipt-exactly-once: done
-  2-3-preview-production-completion-and-allocation-impact: backlog
+  2-3-preview-production-completion-and-allocation-impact: review
   2-4-confirm-production-and-retain-completed-history: backlog
   epic-2-retrospective: optional
 

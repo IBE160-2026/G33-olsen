@@ -3,6 +3,7 @@ import { createLocalStorage } from '../../adapters/browser-storage/local-storage
 import { captureEditContext, initialize, resetDemoData, selectScenario, postGoodsReceipt, updateOutstandingPlan, validateProductionEdit, weeklyPlans,
   type AppState, type EditContext, type EditRejection, type PlanEditCommand, type ReceiptCommand } from '../../application/scenario-state';
 import { calculateWeeklyAssessment, explainWeeklyMaterial } from '../../application/weekly-assessment';
+import { previewCompletion } from '../../domain/mrp/completion-preview';
 import { previewReceipt, type ReceiptInput, type ReceiptField } from '../../domain/mrp/receipt-preview';
 import type { Scenario } from '../../domain/types/demo';
 import type { MaterialAssessment } from '../../domain/mrp/types';
@@ -21,6 +22,9 @@ export function App({ storage = browserStorage }: { storage?: StoragePort } = {}
   const [state, setState] = useState<AppState>(() => initialize(storage));
   const [confirming, setConfirming] = useState(false);
   const [receiptOpen, setReceiptOpen] = useState(false);
+  const [completion, setCompletion] = useState<{ planId: string; context: string }>();
+  const completionButton = useRef<HTMLButtonElement | null>(null);
+  const closeCompletion = () => { setCompletion(undefined); restoreFocus(completionButton.current); };
   const receiptButton = useRef<HTMLButtonElement>(null);
   const closeReceipt = () => { setReceiptOpen(false); restoreFocus(receiptButton.current); };
   const [selectedMaterial, setSelectedMaterial] = useState<string>();
@@ -86,14 +90,14 @@ export function App({ storage = browserStorage }: { storage?: StoragePort } = {}
     return result;
   }
   return <main>
-    <div inert={confirming || receiptOpen || Boolean(editor) || Boolean(selected && narrow && !confirming && !editor)}>
+    <div inert={confirming || receiptOpen || Boolean(completion) || Boolean(editor) || Boolean(selected && narrow && !confirming && !editor)}>
       <header className="context"><p><strong>Demo Scenario:</strong> {scenario.name} ({scenario.id})</p><p><strong>ISO week:</strong> {scenario.isoWeek}</p><p><strong>Planning Date:</strong> {scenario.planningDate}</p><p>Current-state demo</p></header>
       <section className="shell">
         <nav aria-label="Primary"><strong>Plan &amp; Alerts</strong><p><a href="#stock-movements">Stock Movements</a></p></nav>
         <section>
           <h1>Operational Workbench</h1>
           <label htmlFor="scenario">Demo Scenario</label>
-          <select id="scenario" value={scenario.id} onChange={(event) => { setSelectedMaterial(undefined); setState(selectScenario(state, storage, event.target.value)); }}>
+          <select id="scenario" value={scenario.id} onChange={(event) => { setCompletion(undefined); setSelectedMaterial(undefined); setState(selectScenario(state, storage, event.target.value)); }}>
             {scenarioIds.map((id) => <option key={id} value={id}>{state.root.scenarios[id].name}</option>)}
           </select>
           <ActionList materials={assessment.materials} selectedId={selectedMaterial} onSelect={selectMaterial} />
@@ -108,7 +112,11 @@ export function App({ storage = browserStorage }: { storage?: StoragePort } = {}
                 onClick={(event) => {
                   editButton.current = event.currentTarget;
                   setEditor({ context: captureEditContext(state.root, plan.id), plan, commandId: crypto.randomUUID() });
-                }}>Edit plan</button>}</td>
+                }}>Edit plan</button>}{plan.status === 'outstanding' && <button type="button" aria-haspopup="dialog" aria-label={`Preview completion for ${plan.product} on ${plan.productionDate}, row ${plan.id}`} onClick={(event) => {
+                  completionButton.current = event.currentTarget;
+                  setSelectedMaterial(undefined);
+                  setCompletion({ planId: plan.id, context: JSON.stringify([state.root.epoch, scenario]) });
+                }}>Preview completion</button>}</td>
             </tr>)}</tbody>
           </table>
           <WeeklyAssessment materials={assessment.materials} scenarioName={scenario.name} selectedId={selectedMaterial} onSelect={selectMaterial} />
@@ -120,6 +128,7 @@ export function App({ storage = browserStorage }: { storage?: StoragePort } = {}
     <p role="status" aria-live="polite">{state.notice}{selected ? ` Material detail updated for ${selected.material}.` : ""}</p>
     {selected && narrow && !confirming && !editor && <Dialog titleId="detail-title" onCancel={closeMaterial}><MaterialDetail material={selected} explanation={explainWeeklyMaterial(scenario, selected)} onClose={closeMaterial} /></Dialog>}
     {confirming && <ResetDialog onCancel={closeDialog} onConfirm={reset} />}
+    {completion && <CompletionDialog scenario={scenario} planId={completion.planId} stale={completion.context !== JSON.stringify([state.root.epoch, scenario])} onCancel={closeCompletion} />}
     {editor && <PlanEditor {...editor} onCancel={closeEditor} onSave={saveEdit} />}
     {receiptOpen && <ReceiptDialog scenario={scenario} epoch={state.root.epoch ?? 'initial'} onCancel={closeReceipt} onPost={(command) => {
       const outcome = postGoodsReceipt(state.root, storage, command);
@@ -225,6 +234,25 @@ function MaterialDetail({ material, explanation, onClose }: { material: Material
     </dl></section>)}
     {material.diagnostics.length > 0 && <ul className="diagnostics">{[...new Set(material.diagnostics)].map((message) => <li key={message}>{message}</li>)}</ul>}
   </div>;
+}
+
+
+function CompletionDialog({ scenario, planId, stale, onCancel }: { scenario: Scenario; planId: string; stale: boolean; onCancel: () => void }): React.JSX.Element {
+  const [acknowledged, setAcknowledged] = useState(false);
+  const plan = scenario.plans.find((item) => item.id === planId);
+  const result = previewCompletion({ selectedIsoWeek: scenario.isoWeek, planningDate: scenario.planningDate, plans: scenario.plans, materials: scenario.materials.map((material) => ({ ...material, bomUnit: material.unit })) }, planId);
+  return <Dialog titleId="completion-title" onCancel={onCancel}>
+    <h2 id="completion-title">Production completion preview</h2>
+    <p>Demo Scenario: {scenario.name} · {scenario.isoWeek} · Revision {scenario.revision}</p>
+    <p>Row {planId}: {plan?.product} · {plan?.productionDate} · {plan?.quantity} cups</p>
+    <p>This preview is temporary. No stock is deducted and production is not completed.</p>
+    {stale ? <p role="alert">The context changed. Close and reopen the preview.</p> : <>
+      {(result.errors.length > 0 || result.blocked) && <div role="alert"><p>Completion is blocked.</p><ul>{result.errors.map((error) => <li key={error}>{error}</li>)}{result.materials.flatMap((material) => [...material.errors.map((error) => <li key={error}>{error}</li>), ...(material.shortage ? [<li key={`${material.id}-shortage`}>{material.name}: physical shortage {material.shortage} {material.unit}.</li>] : [])])}</ul></div>}
+      <h3>Physical stock and consumption</h3><ul>{result.materials.map((material) => <li key={material.id}><strong>{material.name}</strong>: Consumption {material.consumption === undefined ? 'unavailable' : `${material.consumption} ${material.unit}`}; physical stock {material.stock === undefined ? 'unavailable' : `${material.stock} ${material.unit}`}; projected stock {material.projected === undefined ? 'unavailable' : `${material.projected} ${material.unit}`}{material.shortage && `; physical shortage ${material.shortage} ${material.unit}`}.</li>)}</ul>
+      {!result.blocked && <section><h3>Allocation impact</h3>{!result.impactAvailable ? <p role="alert">Allocation impact is unavailable because relevant allocation facts are invalid or unknown.</p> : result.impacts.length ? <><p>Earlier allocations lose coverage:</p><ul>{result.impacts.map((impact) => <li key={`${impact.material}-${impact.rowId}`}>{impact.material}: {impact.product}, {impact.date} (row {impact.rowId}); previous allocation {impact.before} {impact.unit}, resulting allocation {impact.after} {impact.unit}, additional shortage {impact.additionalShortage} {impact.unit}.</li>)}</ul><button type="button" onClick={() => setAcknowledged(true)}>Acknowledge allocation impact and proceed with preview</button>{acknowledged && <p role="status">Allocation impact acknowledged for this preview only. No completion was posted.</p>}</> : <p>No other allocation loses coverage.</p>}</section>}
+    </>}
+    <button type="button" data-initial-focus onClick={onCancel}>Close preview</button>
+  </Dialog>;
 }
 
 function ResetDialog({ onCancel, onConfirm }: { onCancel: () => void; onConfirm: () => void }): React.JSX.Element {

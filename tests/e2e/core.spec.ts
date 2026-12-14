@@ -83,6 +83,13 @@ test('actual Chromium 200% browser zoom', async ({}, testInfo) => {
     await checkLayout(page, receipt);
     await page.keyboard.press('Escape');
     await expect(receiptOpener).toBeFocused();
+    const completionOpener = page.getByRole('button', { name: /Preview completion for/ });
+    await completionOpener.click();
+    const completion = page.getByRole('dialog', { name: 'Production completion preview' });
+    await expect(completion.getByText(/No stock is deducted/)).toBeVisible();
+    await checkLayout(page, completion);
+    await page.keyboard.press('Escape');
+    await expect(completionOpener).toBeFocused();
   } finally {
     await context.close();
     expect(blocked, 'Unexpected external HTTP or WebSocket attempts').toEqual([]);
@@ -118,7 +125,7 @@ const scenarios = [
 
 async function planRow(page: Page, quantity: string, date: string) {
   const row = page.getByRole('table', { name: 'Weekly Production Plan' }).getByRole('row').filter({ hasText: 'Blueberry Yogurt, 150 g cup' });
-  await expect(row.getByRole('cell')).toHaveText(['Blueberry Yogurt, 150 g cup', date, quantity, 'Outstanding', 'Edit plan']);
+  await expect(row.getByRole('cell')).toHaveText(['Blueberry Yogurt, 150 g cup', date, quantity, 'Outstanding', 'Edit planPreview completion']);
 }
 async function snapshot(page: Page, s: typeof scenarios[number], initial: boolean) {
   await planRow(page, initial ? s.initial : s.final, s.date);

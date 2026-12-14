@@ -322,3 +322,42 @@ it('keeps receipt preview and stock unchanged after a storage failure, then post
   expect(screen.getByRole('alert')).toHaveTextContent('receipt ID is already registered');
   expect(persisted.goodsReceipts).toHaveLength(1);
 });
+
+describe('completion preview', () => {
+  it('shows allocation impact, acknowledges temporarily, and closes without a storage write', async () => {
+    const root = createBaseline();
+    const scenario = root.scenarios[root.activeScenarioId];
+    const plan = scenario.plans[0]!;
+    plan.quantity = '800';
+    scenario.plans.push({ ...plan, id: 'later', quantity: '500', productionDate: '2026-11-12' });
+    scenario.materials.forEach((material) => { material.inventory = material.unit === 'cup' ? '1000' : '10000'; });
+    const storage: StoragePort = { load: () => ({ kind: 'valid', root }), save: vi.fn(() => ({ ok: true as const })) };
+    const original = structuredClone(root);
+    const user = userEvent.setup(); render(<App storage={storage} />);
+    const action = screen.getByRole('button', { name: /Preview completion.*2026-11-12/ });
+    await user.click(action);
+    const dialog = within(screen.getByRole('dialog', { name: 'Production completion preview' }));
+    expect(dialog.getByText(/additional shortage 300 cup/)).toBeInTheDocument();
+    await user.click(dialog.getByRole('button', { name: /Acknowledge allocation impact/ }));
+    expect(dialog.getByRole('status')).toHaveTextContent('No completion was posted');
+    await user.keyboard('{Escape}');
+    expect(action).toHaveFocus(); expect(storage.save).not.toHaveBeenCalled(); expect(root).toEqual(original);
+  });
+  it('announces all physical shortages with exact consumption and balances', async () => {
+    const root = createBaseline(); const scenario = root.scenarios[root.activeScenarioId];
+    scenario.plans[0]!.quantity = '500';
+    scenario.materials.find((m) => m.unit === 'kg')!.inventory = '50';
+    scenario.materials.find((m) => m.unit === 'cup')!.inventory = '400';
+    const save = vi.fn(() => ({ ok: true as const }));
+    const user = userEvent.setup(); render(<App storage={{ load: () => ({ kind: 'valid', root }), save }} />);
+    await user.click(screen.getByRole('button', { name: /Preview completion/ }));
+    const dialog = within(screen.getByRole('dialog', { name: 'Production completion preview' }));
+    expect(dialog.getByRole('alert')).toHaveTextContent('Blueberry puree: physical shortage 25 kg');
+    expect(dialog.getByRole('alert')).toHaveTextContent('Yogurt cup: physical shortage 100 cup');
+    expect(dialog.getByText(/Consumption 75 kg; physical stock 50 kg; projected stock -25 kg/)).toBeInTheDocument();
+    expect(dialog.getByText(/Consumption 500 cup; physical stock 400 cup; projected stock -100 cup/)).toBeInTheDocument();
+    expect(dialog.queryByRole('button', { name: /Acknowledge/ })).toBeNull();
+    await user.click(dialog.getByRole('button', { name: 'Close preview' })); expect(save).not.toHaveBeenCalled();
+  });
+
+});
