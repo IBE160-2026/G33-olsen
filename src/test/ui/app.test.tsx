@@ -273,3 +273,52 @@ it('clears selected material when resetting demo data', async () => {
     expect(screen.getByText('Select a material to inspect its calculation basis.')).toBeInTheDocument();
   } finally { Object.defineProperty(window, 'innerWidth', { configurable: true, value: previousWidth }); }
 });
+
+it('keeps receipt preview and stock unchanged after a storage failure, then posts once on retry', async () => {
+  const user = userEvent.setup();
+  let persisted = createBaseline();
+  let fail = true;
+  const storage: StoragePort = {
+    load: () => ({ kind: 'valid', root: persisted }),
+    save: vi.fn<StoragePort['save']>((root) => { if (fail) return { ok: false, reason: 'Storage full. Retry.' }; persisted = root; return { ok: true }; }),
+  };
+  const before = JSON.stringify(persisted);
+  const view = render(<App storage={storage} />);
+  await user.click(screen.getByRole('button', { name: 'Record goods receipt' }));
+  await user.type(screen.getByLabelText('Receipt ID'), 'receipt-ui');
+  await user.selectOptions(screen.getByLabelText('Material', { exact: true }), screen.getByRole('option', { name: 'Yogurt cup' }).getAttribute('value')!);
+  await user.type(screen.getByLabelText('Total received'), '500');
+  await user.type(screen.getByLabelText('Rejected quantity'), '20');
+  await user.type(screen.getByLabelText('Actual Receipt Date'), '2026-11-03');
+  await user.click(screen.getByLabelText('Order Sent Date unknown'));
+  await user.click(screen.getByRole('button', { name: 'Preview receipt' }));
+  await user.click(screen.getByRole('button', { name: 'Confirm and post receipt' }));
+  expect(screen.getByRole('alert')).toHaveTextContent('Storage full. Retry.');
+  expect(screen.getByRole('heading', { name: 'Receipt preview — not posted' })).toBeInTheDocument();
+  expect(JSON.stringify(persisted)).toBe(before);
+  expect(screen.queryByText(/Receipt receipt-ui posted/)).toBeNull();
+  fail = false;
+  await user.click(screen.getByRole('button', { name: 'Confirm and post receipt' }));
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(screen.getByText(/Receipt receipt-ui posted/)).toBeInTheDocument();
+  expect(screen.getByText(/receipt-ui — Yogurt cup: 480 cup accepted/)).toBeInTheDocument();
+  expect(persisted.goodsReceipts).toHaveLength(1);
+  expect(persisted.deliveryRecords).toHaveLength(4);
+  await user.selectOptions(screen.getByLabelText('Demo Scenario'), 'scenario-packaging-shortage');
+  expect(screen.getByText('No receipt records for this scenario yet.')).toBeInTheDocument();
+  expect(screen.queryByText(/receipt-ui — Yogurt cup/)).toBeNull();
+  await user.selectOptions(screen.getByLabelText('Demo Scenario'), 'scenario-plan-increase');
+  view.unmount();
+  render(<App storage={storage} />);
+  await user.click(screen.getByRole('button', { name: 'Record goods receipt' }));
+  await user.type(screen.getByLabelText('Receipt ID'), 'receipt-ui');
+  await user.selectOptions(screen.getByLabelText('Material', { exact: true }), screen.getByRole('option', { name: 'Yogurt cup' }).getAttribute('value')!);
+  await user.type(screen.getByLabelText('Total received'), '500');
+  await user.type(screen.getByLabelText('Rejected quantity'), '20');
+  await user.type(screen.getByLabelText('Actual Receipt Date'), '2026-11-03');
+  await user.click(screen.getByLabelText('Order Sent Date unknown'));
+  await user.click(screen.getByRole('button', { name: 'Preview receipt' }));
+  await user.click(screen.getByRole('button', { name: 'Confirm and post receipt' }));
+  expect(screen.getByRole('alert')).toHaveTextContent('receipt ID is already registered');
+  expect(persisted.goodsReceipts).toHaveLength(1);
+});

@@ -58,6 +58,7 @@ function prepareEdit(root: DemoRoot, command: PlanEditCommand): EditOutcome {
   }
 
   const history = root.planEdits ?? [];
+  if ((root.goodsReceipts ?? []).some((item) => item.commandId === command.commandId)) return { kind: 'id-conflict' };
   const previous = history.find(({ receipt }) => receipt.commandId === command.commandId);
   if (previous) {
     const parsed = productionQuantity(command.quantity);
@@ -92,4 +93,59 @@ export function updateOutstandingPlan(root: DemoRoot, storage: StoragePort, comm
   if (result.kind !== 'committed') return result;
   const saved = storage.save(result.root);
   return saved.ok ? result : { kind: 'save-failed', message: saved.reason };
+}
+
+
+import { previewReceipt, type ReceiptInput } from '../domain/mrp/receipt-preview';
+import { formatDecimal, parseDecimal } from '../domain/mrp/decimal';
+import type { GoodsReceiptRecord } from '../domain/types/demo';
+
+export interface ReceiptCommand {
+  epoch: string; scenarioId: ScenarioId; expectedRevision: number;
+  commandId: string; deliveryId: string; input: ReceiptInput;
+}
+export type ReceiptOutcome =
+  | { kind: 'committed' | 'replayed'; root: DemoRoot; receipt: GoodsReceiptRecord }
+  | { kind: 'rejected'; message: string }
+  | { kind: 'save-failed'; message: string };
+const receiptConflict = 'Cannot post receipt: receipt ID already exists with different content.';
+function normalizedReceipt(input: ReceiptInput): ReceiptInput | undefined {
+  if (!input || typeof input.receiptId !== 'string' || typeof input.materialId !== 'string' || typeof input.supplier !== 'string'
+      || typeof input.unit !== 'string' || typeof input.total !== 'string' || typeof input.rejected !== 'string'
+      || typeof input.receiptDate !== 'string' || typeof input.orderDate !== 'string' || typeof input.orderUnknown !== 'boolean'
+      || typeof input.confirmedDate !== 'string') return undefined;
+  const total = parseDecimal(input.total), rejected = parseDecimal(input.rejected);
+  if (!total || !rejected) return undefined;
+  return { receiptId: input.receiptId.trim(), materialId: input.materialId, supplier: input.supplier, unit: input.unit,
+    total: formatDecimal(total), rejected: formatDecimal(rejected), receiptDate: input.receiptDate,
+    orderDate: input.orderUnknown ? '' : input.orderDate, orderUnknown: input.orderUnknown, confirmedDate: input.confirmedDate };
+}
+export function postGoodsReceipt(root: DemoRoot, storage: StoragePort, command: ReceiptCommand): ReceiptOutcome {
+  const reject = (message: string): ReceiptOutcome => ({ kind: 'rejected', message });
+  if (!command || typeof command.commandId !== 'string' || !command.commandId.trim() || command.commandId !== command.commandId.trim()
+      || typeof command.deliveryId !== 'string' || !command.deliveryId.trim() || command.deliveryId !== command.deliveryId.trim()) return reject('Cannot post receipt: invalid command identity.');
+  if (command.epoch !== (root.epoch ?? INITIAL_EPOCH) || command.scenarioId !== root.activeScenarioId) return reject('The scenario or reset context changed. Open a new receipt.');
+  const input = normalizedReceipt(command.input);
+  if (!input || !input.receiptId || input.receiptId !== command.input.receiptId.trim()) return reject('Cannot post receipt: invalid receipt identity or quantities.');
+  const records = root.goodsReceipts ?? [];
+  const existing = records.find((item) => item.input.receiptId === input.receiptId);
+  const commandMatch = records.find((item) => item.commandId === command.commandId);
+  if ((root.planEdits ?? []).some((item) => item.receipt.commandId === command.commandId)) return reject('Cannot post receipt: command ID already exists.');
+  const equal = (item: GoodsReceiptRecord) => item.scenarioId === command.scenarioId && JSON.stringify(item.input) === JSON.stringify(input);
+  if (existing && !equal(existing)) return reject(receiptConflict);
+  if (commandMatch && (!equal(commandMatch) || commandMatch.deliveryId !== command.deliveryId || commandMatch.expectedRevision !== command.expectedRevision)) return reject('Cannot post receipt: command ID already exists with different content.');
+  if (existing) {
+    if (existing.commandId !== command.commandId) return reject('Cannot post receipt: receipt ID is already registered. Retry using the original command ID.');
+    if (existing.deliveryId !== command.deliveryId) return reject('Cannot post receipt: receipt is linked to a different delivery ID.');
+    return { kind: 'replayed', root, receipt: existing };
+  }
+  if (root.deliveryRecords.some((item) => item.id === command.deliveryId)) return reject('Cannot post receipt: delivery ID already exists.');
+  const scenario = root.scenarios[command.scenarioId];
+  if (!scenario || !Number.isSafeInteger(command.expectedRevision) || command.expectedRevision !== scenario.revision || scenario.revision >= Number.MAX_SAFE_INTEGER) return reject('The scenario changed. Preview the receipt again.');
+  const result = previewReceipt(scenario, input);
+  if (!result.preview) return reject(result.errors[0]?.message ?? 'Cannot post receipt.');
+  const receipt: GoodsReceiptRecord = { commandId: command.commandId, deliveryId: command.deliveryId, scenarioId: command.scenarioId, epoch: command.epoch, expectedRevision: command.expectedRevision, committedRevision: scenario.revision + 1, input, accepted: result.preview.accepted, projected: result.preview.projected };
+  const next: DemoRoot = { ...root, scenarios: { ...root.scenarios, [scenario.id]: { ...scenario, revision: receipt.committedRevision, materials: scenario.materials.map((item) => item.id === input.materialId ? { ...item, inventory: result.preview!.projected } : item) } }, goodsReceipts: [...records, receipt], deliveryRecords: [...root.deliveryRecords, { id: command.deliveryId, receiptId: input.receiptId, supplier: input.supplier, material: result.preview.material, orderSentDate: input.orderDate, confirmedDeliveryDate: input.confirmedDate, actualReceiptDate: input.receiptDate }] };
+  const saved = storage.save(next);
+  return saved.ok ? { kind: 'committed', root: next, receipt } : { kind: 'save-failed', message: saved.reason };
 }

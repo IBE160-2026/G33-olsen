@@ -1,3 +1,5 @@
+import { parseDecimal, MAX_MATERIAL_QUANTITY, formatDecimal } from '../../domain/mrp/decimal';
+import { previewReceipt } from '../../domain/mrp/receipt-preview';
 import { isInIsoWeek, isoWeekBounds, parseDateOnly } from '../../domain/mrp/date-only';
 import { productionQuantity } from '../../domain/mrp/production-edit';
 import { INITIAL_EPOCH, scenarioIds, type DemoRoot, type ScenarioId } from '../../domain/types/demo';
@@ -24,9 +26,10 @@ const isMaterial = (value: unknown) => isRecord(value)
   && typeof value.supplier === 'string' && typeof value.leadTimeDays === 'number'
   && Number.isInteger(value.leadTimeDays) && value.leadTimeDays >= 0;
 const isDeliveryRecord = (value: unknown) => isRecord(value)
-  && hasOnlyKeys(value, ['id', 'supplier', 'material', 'orderSentDate', 'confirmedDeliveryDate', 'actualReceiptDate'])
+  && hasOnlyKeys(value, ['id', 'supplier', 'material', 'orderSentDate', 'confirmedDeliveryDate', 'actualReceiptDate', 'receiptId'])
   && typeof value.id === 'string' && typeof value.supplier === 'string' && typeof value.material === 'string'
-  && isDateOnly(value.orderSentDate) && isDateOnly(value.confirmedDeliveryDate) && isDateOnly(value.actualReceiptDate);
+  && (value.orderSentDate === '' || isDateOnly(value.orderSentDate)) && (value.confirmedDeliveryDate === '' || isDateOnly(value.confirmedDeliveryDate)) && isDateOnly(value.actualReceiptDate)
+  && (!('receiptId' in value) || isIdentity(value.receiptId));
 const isScenario = (value: unknown, id: ScenarioId) => isRecord(value)
   && hasOnlyKeys(value, ['id', 'name', 'planningDate', 'isoWeek', 'revision', 'plans', 'materials'])
   && value.id === id && typeof value.name === 'string' && isDateOnly(value.planningDate)
@@ -65,13 +68,52 @@ function validScenarios(value: unknown): value is DemoRoot['scenarios'] {
   return isRecord(value) && Object.keys(value).length === scenarioIds.length && scenarioIds.every((id) => isScenario(value[id], id));
 }
 
+function validReceipts(root: Record<string, unknown>, epoch: string, scenarios: DemoRoot['scenarios']): boolean {
+  if (!Array.isArray(root.deliveryRecords)) return false;
+  const deliveries = root.deliveryRecords as DemoRoot['deliveryRecords'];
+  if (new Set(deliveries.map((d) => d.id)).size !== deliveries.length) return false;
+  const records = 'goodsReceipts' in root ? root.goodsReceipts : [];
+  if (!Array.isArray(records)) return false;
+  const linkedDeliveries = new Map<string, string>();
+  const receiptIds = new Set<string>(), commands = new Set<string>(), deliveryIds = new Set<string>(), revisions = new Set<string>();
+  const edits = Array.isArray(root.planEdits) ? root.planEdits as DemoRoot['planEdits'] : [];
+  return records.every((item: unknown) => {
+    if (!isRecord(item) || !hasOnlyKeys(item, ['commandId', 'deliveryId', 'scenarioId', 'epoch', 'expectedRevision', 'committedRevision', 'input', 'accepted', 'projected'])
+      || !isIdentity(item.commandId) || item.commandId !== item.commandId.trim() || !isIdentity(item.deliveryId) || item.deliveryId !== item.deliveryId.trim() || !isScenarioId(item.scenarioId) || item.epoch !== epoch
+      || !isRevision(item.expectedRevision) || item.committedRevision !== item.expectedRevision + 1
+      || item.committedRevision > scenarios[item.scenarioId].revision || !isRecord(item.input)
+      || !hasOnlyKeys(item.input, ['receiptId', 'materialId', 'supplier', 'unit', 'total', 'rejected', 'receiptDate', 'orderDate', 'orderUnknown', 'confirmedDate'])
+      || !isIdentity(item.input.receiptId) || !isIdentity(item.input.materialId) || !isIdentity(item.input.supplier) || !isIdentity(item.input.unit)
+      || typeof item.input.total !== 'string' || typeof item.input.rejected !== 'string' || typeof item.input.receiptDate !== 'string'
+      || typeof item.input.orderDate !== 'string' || typeof item.input.orderUnknown !== 'boolean' || typeof item.input.confirmedDate !== 'string'
+      || typeof item.accepted !== 'string' || typeof item.projected !== 'string'
+      || receiptIds.has(item.input.receiptId) || commands.has(item.commandId) || deliveryIds.has(item.deliveryId)
+      || edits?.some((edit) => edit.receipt.commandId === item.commandId || (edit.receipt.scenarioId === item.scenarioId && edit.receipt.committedRevision === item.committedRevision))) return false;
+    const revisionKey = `${item.scenarioId}/${item.committedRevision}`;
+    const projected = parseDecimal(item.projected);
+    if (revisions.has(revisionKey) || !projected || projected.lt(0) || projected.gt(MAX_MATERIAL_QUANTITY) || formatDecimal(projected) !== item.projected) return false;
+    revisions.add(revisionKey);
+    const input = item.input as unknown as import('../../domain/mrp/receipt-preview').ReceiptInput;
+    const scenario = scenarios[item.scenarioId];
+    const preview = previewReceipt({ ...scenario, materials: scenario.materials.map((m) => ({ ...m, inventory: '0' })) }, input).preview;
+    const delivery = deliveries.find((d) => d.id === item.deliveryId);
+    if (!preview || projected.lt(preview.accepted) || preview.accepted !== item.accepted || preview.total !== input.total || preview.rejected !== input.rejected
+      || !delivery || delivery.receiptId !== input.receiptId || delivery.material !== preview.material || delivery.supplier !== input.supplier
+      || delivery.orderSentDate !== input.orderDate || delivery.confirmedDeliveryDate !== input.confirmedDate || delivery.actualReceiptDate !== input.receiptDate
+      || (input.orderUnknown && input.orderDate !== '')) return false;
+    receiptIds.add(input.receiptId); commands.add(item.commandId); deliveryIds.add(item.deliveryId); linkedDeliveries.set(input.receiptId, item.deliveryId);
+    return true;
+  }) && deliveries.every((delivery) => delivery.receiptId ? linkedDeliveries.get(delivery.receiptId) === delivery.id : Boolean(delivery.orderSentDate && delivery.confirmedDeliveryDate));
+}
+
 export const isDemoRoot = (value: unknown): value is DemoRoot => {
-  if (!isRecord(value) || !hasOnlyKeys(value, ['version', 'activeScenarioId', 'scenarios', 'deliveryRecords', 'epoch', 'planEdits'])) return false;
+  if (!isRecord(value) || !hasOnlyKeys(value, ['version', 'activeScenarioId', 'scenarios', 'deliveryRecords', 'epoch', 'planEdits', 'goodsReceipts'])) return false;
   if (value.version !== 1 || !isScenarioId(value.activeScenarioId) || !validScenarios(value.scenarios)) return false;
   const epoch = 'epoch' in value ? value.epoch : INITIAL_EPOCH;
   if (!isIdentity(epoch)) return false;
   return Array.isArray(value.deliveryRecords) && value.deliveryRecords.every(isDeliveryRecord)
-    && (!('planEdits' in value) || validEditHistory(value.planEdits, epoch, value.scenarios));
+    && (!('planEdits' in value) || validEditHistory(value.planEdits, epoch, value.scenarios))
+    && validReceipts(value, epoch, value.scenarios);
 };
 
 export const createLocalStorage = (storage: Storage): StoragePort => ({

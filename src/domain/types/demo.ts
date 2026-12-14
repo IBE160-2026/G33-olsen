@@ -37,6 +37,7 @@ export interface DeliveryRecord {
   material: string;
   orderSentDate: string;
   confirmedDeliveryDate: string;
+  receiptId?: string;
   actualReceiptDate: string;
 }
 export interface PlanEditReceipt {
@@ -51,6 +52,18 @@ export interface PlanEditRecord {
   receipt: PlanEditReceipt;
 }
 
+export interface GoodsReceiptRecord {
+  commandId: string;
+  deliveryId: string;
+  scenarioId: ScenarioId;
+  epoch: string;
+  expectedRevision: number;
+  committedRevision: number;
+  input: import("../mrp/receipt-preview").ReceiptInput;
+  accepted: string;
+  projected: string;
+}
+
 export const INITIAL_EPOCH = "initial";
 
 export interface DemoRoot {
@@ -60,4 +73,5 @@ export interface DemoRoot {
   deliveryRecords: DeliveryRecord[];
   epoch?: string;
   planEdits?: PlanEditRecord[];
+  goodsReceipts?: GoodsReceiptRecord[];
 }

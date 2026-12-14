@@ -36,7 +36,7 @@ test('receipt preview is temporary, keyboard accessible and reflows', async ({ p
   await open.click();
   const dialog = page.getByRole('dialog', { name: 'Preview goods receipt' });
   const first = dialog.getByLabel('Receipt ID');
-  const last = dialog.getByRole('button', { name: 'Cancel' });
+  const last = dialog.getByRole('button', { name: 'Confirm and post receipt' });
   await expect(first).toBeFocused();
   await fillReceipt(page);
   await expect(dialog.getByText(/accepted: 480 cup/)).toBeVisible();
@@ -103,4 +103,21 @@ test('scenario switch and reset cannot retain a receipt preview or mutate stock 
   await page.keyboard.press('Escape');
   expect(JSON.parse((await stored(page))!)).toEqual(reset);
   expect(blocked).toEqual([]);
+});
+
+
+test('posting updates stock and survives reload', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Demo Scenario', { exact: true }).selectOption('scenario-packaging-shortage');
+  await page.getByRole('button', { name: 'Record goods receipt' }).click();
+  await fillReceipt(page);
+  await page.getByRole('button', { name: 'Confirm and post receipt' }).click();
+  await expect(page.getByText(/Receipt receipt-1 posted/)).toBeVisible();
+  const root = JSON.parse((await stored(page))!);
+  expect(root.scenarios['scenario-packaging-shortage'].materials.find((m: { name: string }) => m.name === 'Yogurt cup').inventory).toBe('1130');
+  expect(root.goodsReceipts).toHaveLength(1);
+  expect(root.deliveryRecords).toHaveLength(4);
+  await page.reload();
+  expect(JSON.parse((await stored(page))!).goodsReceipts).toHaveLength(1);
+  await expect(page.getByRole('heading', { name: 'Weekly material assessment' })).toBeVisible();
 });
