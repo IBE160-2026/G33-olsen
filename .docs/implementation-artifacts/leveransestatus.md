@@ -2,6 +2,8 @@
 
 Denne oversikten beskriver faktisk implementasjon og bygger på faglærerens [tilbakemelding på product brief](../planning-artifacts/briefs/brief-G33-Olsen-2026-09-19/tilbakemelding-product-brief.md). Den opprinnelige oppgaveteksten er ikke funnet i prosjektet. Derfor kan oversikten ikke bekrefte at alle formelle innleveringskrav er oppfylt.
 
+Ved synkronisering med GitHub 2026-12-14 ble også en [nyere tilbakemelding på PRD](../planning-artifacts/prds/prd-G33-Olsen-2026-10-18/tilbakemelding-prd.md) funnet. Den vurderer blant annet omfang, testbare krav, scenariotall, modelltilgang og brukbarhetstesting. Den må gjennomgås mot den ferdige løsningen før det kan hevdes at alle punktene er fulgt opp.
+
 | Faglærerens punkt | Status og dokumentasjon |
 | --- | --- |
 | Beregningsregler, ledetid og kontroll av tall | [Beregningsregler og håndregnede scenarioer](../planning-artifacts/briefs/brief-G33-Olsen-2026-09-19/calculation-rules.md); implementasjon i `src/domain/mrp` og automatiske scenario- og nettlesertester. |
