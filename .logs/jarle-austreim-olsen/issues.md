@@ -1,8 +1,10 @@
 # Åpne punkter
 
-- [ ] 2026-12-14 [Story 2.2 – bokføring](987-2026-12-14-14-16-04-story-2-2-bokforing.md) — Gjennomfør menneskelig gjennomgang før historien settes til ferdig.
+- [ ] 2026-12-14 [Story 2.3 – produksjonsforbruk](986-2026-12-14-14-17-36-godkjenning-varemottak.md) — Implementer forhåndsvisning av forbruk og allokeringskonflikt.
 
-- [ ] 2026-12-14 [Story 2.1 – varemottak](988-2026-12-14-14-05-31-story-2-1-varemottak.md) — Gjennomfør menneskelig gjennomgang før historien settes til ferdig.
+- [x] 2026-12-14 [Story 2.2 – bokføring](987-2026-12-14-14-16-04-story-2-2-bokforing.md) — Gjennomfør menneskelig gjennomgang før historien settes til ferdig. (godkjent 2026-12-14)
+
+- [x] 2026-12-14 [Story 2.1 – varemottak](988-2026-12-14-14-05-31-story-2-1-varemottak.md) — Gjennomfør menneskelig gjennomgang før historien settes til ferdig. (godkjent 2026-12-14)
 - [x] 2026-12-14 [Story 2.1 – varemottak](988-2026-12-14-14-05-31-story-2-1-varemottak.md) — Implementer faktisk bokføring av mottak og koblet historikk i Story 2.2. (implementert 2026-12-14; gjennomgang gjenstår)
 
 - [x] 2026-12-14 [Story 1.7 – ren oppstart](991-2026-12-14-13-35-58-story-1-7-ren-oppstart.md) — Gjennomfør menneskelig gjennomgang av dokumentasjon og evidens før historien settes til ferdig. (godkjent samlet 2026-12-14)
