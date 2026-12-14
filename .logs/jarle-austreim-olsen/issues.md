@@ -1,6 +1,7 @@
 # Åpne punkter
 
-- [ ] 2026-12-14 [Story 2.3 – produksjonsforbruk](986-2026-12-14-14-17-36-godkjenning-varemottak.md) — Implementer forhåndsvisning av forbruk og allokeringskonflikt.
+- [ ] 2026-12-14 [Story 2.3 – produksjonsforbruk](985-2026-12-14-18-16-56-plan-og-story-2-3.md) — Fullfør review og testmatrise for forhåndsvisning før godkjenning.
+- [ ] 2026-12-14 [Plan for resten](985-2026-12-14-18-16-56-plan-og-story-2-3.md) — Kontroller oppgavens obligatoriske krav, inkludert eventuelle krav til KI-verktøy og eksamensdokumentasjon.
 
 - [x] 2026-12-14 [Story 2.2 – bokføring](987-2026-12-14-14-16-04-story-2-2-bokforing.md) — Gjennomfør menneskelig gjennomgang før historien settes til ferdig. (godkjent 2026-12-14)
 
