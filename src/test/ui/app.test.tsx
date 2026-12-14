@@ -384,6 +384,58 @@ it('keeps completion preview and stock on save failure, retries with the same co
 });
 
 describe('supplier history details', () => {
+  it('compares supplier evidence without saving or changing the configured supplier', async () => {
+    const root = createBaseline();
+    const before = JSON.stringify(root);
+    const storage: StoragePort = { load: () => ({ kind: 'valid', root }), save: vi.fn<StoragePort['save']>(() => ({ ok: true })) };
+    const user = userEvent.setup();
+    render(<App storage={storage} />);
+    await user.click(screen.getByRole('button', { name: /Inspect Yogurt lid, production/ }));
+    await user.click(screen.getByText('Compare Yogurt lid suppliers'));
+    const dairy = within(screen.getByRole('region', { name: 'DairyPack AS comparison' }));
+    const pack = within(screen.getByRole('region', { name: 'PackForm AS comparison' }));
+    expect(dairy.getByText('Configured scenario supplier')).toBeInTheDocument();
+    expect(dairy.getByText('Fixed Lead Time: 3 calendar days')).toBeInTheDocument();
+    expect(dairy.getByText('6.0 calendar days')).toBeInTheDocument();
+    expect(pack.getByText('Alternative supplier')).toBeInTheDocument();
+    expect(pack.getByText('Fixed Lead Time: 4 calendar days (baseline)')).toBeInTheDocument();
+    expect(pack.getByText('4.5 calendar days')).toBeInTheDocument();
+    expect(pack.getByText('2', { selector: 'dd' })).toBeInTheDocument();
+    expect(dairy.getByText('3 calendar days', { selector: 'dd' })).toBeInTheDocument();
+    expect(pack.getByText('1 calendar days', { selector: 'dd' })).toBeInTheDocument();
+    expect(dairy.getByText('Late deliveries').nextElementSibling).toHaveTextContent('1');
+    expect(pack.getByText('Late deliveries').nextElementSibling).toHaveTextContent('1');
+    expect(pack.getByText(/actual lead time 4 calendar days; on time or early/)).toBeInTheDocument();
+    expect(pack.getByText(/actual lead time 5 calendar days; 1 calendar day late/)).toBeInTheDocument();
+    expect(JSON.stringify(root)).toBe(before);
+    expect(storage.save).not.toHaveBeenCalled();
+  });
+  it('retains valid comparison facts while identifying incomplete evidence', async () => {
+    const root = createBaseline();
+    root.deliveryRecords.push({ id: 'incomplete', supplier: 'PackForm AS', material: 'Yogurt lid', orderSentDate: '', confirmedDeliveryDate: '', actualReceiptDate: '2026-09-21' });
+    root.deliveryRecords = root.deliveryRecords.filter((record) => record.supplier !== 'DairyPack AS');
+    const storage: StoragePort = { load: () => ({ kind: 'valid', root }), save: vi.fn<StoragePort['save']>(() => ({ ok: true })) };
+    const user = userEvent.setup();
+    render(<App storage={storage} />);
+    await user.click(screen.getByRole('button', { name: /Inspect Yogurt lid, production/ }));
+    await user.click(screen.getByText('Compare Yogurt lid suppliers'));
+    expect(within(screen.getByRole('region', { name: 'DairyPack AS comparison' })).getByText('No valid delivery history')).toBeInTheDocument();
+    const pack = within(screen.getByRole('region', { name: 'PackForm AS comparison' }));
+    expect(pack.getByText('4.5 calendar days')).toBeInTheDocument();
+    expect(pack.getByText('1 incomplete or invalid delivery record is excluded from statistics.')).toBeInTheDocument();
+  });
+  it('explains suppressed risk when a qualifying shortage lacks a deadline', async () => {
+    const root = createBaseline();
+    root.activeScenarioId = 'scenario-delayed-delivery';
+    root.scenarios[root.activeScenarioId].materials.find((item) => item.name === 'Yogurt lid')!.leadTimeDays = -1;
+    const storage: StoragePort = { load: () => ({ kind: 'valid', root }), save: vi.fn<StoragePort['save']>(() => ({ ok: true })) };
+    render(<App storage={storage} />);
+    await userEvent.setup().click(screen.getByRole('button', { name: /Inspect Yogurt lid, production/ }));
+    const message = 'Supplier Risk is unavailable: a valid current deadline is required to compare historical delay.';
+    expect(within(screen.getByRole('region', { name: 'Historical supplier risk' })).getByText(message)).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Standard explanation' })).getByText(message)).toBeInTheDocument();
+    expect(screen.queryByText('A repeat delay could reach or miss the production date.')).not.toBeInTheDocument();
+  });
   it('shows retained count, mean and diagnostic when fixed lead time is unavailable', async () => {
     const root = createBaseline();
     const scenario = root.scenarios[root.activeScenarioId];

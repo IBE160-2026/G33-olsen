@@ -42,6 +42,14 @@ The final shortage is also the recommended order quantity. At the first quantity
 
 The calculation uses current physical stock for the selected week, not historical stock or a guarantee of supply across weeks. A deadline subtracts the fixed lead time from production date; it does not confirm supplier availability. Completed rows do not contribute outstanding demand. Edits accept whole quantities from 1 to 1,000,000 cups and production dates within the selected week.
 
+## Goods receipt, production and supplier history
+
+- Use **Record goods receipt** to enter a delivery and preview accepted quantity before posting. A confirmed receipt updates the selected scenario's physical stock and adds a shared supplier-history record. An unknown order date is retained as incomplete history and excluded from delivery statistics.
+- Use **Preview completion** on an outstanding production row to inspect consumption and allocation impact. Confirmation deducts stock and records read-only consumption history. Resetting the demo restores the baseline after confirmation.
+- Inspect **Yogurt lid** to see supplier history and, where the current shortage and validated history qualify, descriptive historical risk. Open **Compare Yogurt lid suppliers** to inspect DairyPack AS and PackForm AS. The comparison does not switch suppliers, contact anyone or change MRP calculations.
+
+These flows operate in browser local storage using fictional data. The application does not place orders. History shared between scenarios does not transfer physical stock between them.
+
 ## Project structure and evidence
 
 - `src/domain` contains calculation, validation, explanation and demo data; `src/application` coordinates commands; `src/adapters` handles persistence; `src/ui` renders the interface.
@@ -49,6 +57,6 @@ The calculation uses current physical stock for the selected week, not historica
 - [Clean rehearsal](.docs/implementation-artifacts/story-1-7-clean-rehearsal.md) and [browser test evidence](.docs/implementation-artifacts/story-1-6-test-evidence.md) record checks and their limits. Automated checks are not human acceptance or proof of full accessibility.
 - [Product brief](.docs/planning-artifacts/briefs/brief-G33-Olsen-2026-09-19/brief.md), [PRD](.docs/planning-artifacts/prds/prd-G33-Olsen-2026-10-18/prd.md), [calculation rules and examples](.docs/planning-artifacts/briefs/brief-G33-Olsen-2026-09-19/calculation-rules.md), [AI explanation plan](.docs/planning-artifacts/briefs/brief-G33-Olsen-2026-09-19/ai-explanation-plan.md), [teacher feedback](.docs/planning-artifacts/briefs/brief-G33-Olsen-2026-09-19/tilbakemelding-product-brief.md), [follow-up](.docs/planning-artifacts/prds/prd-G33-Olsen-2026-10-18/reconcile-teacher-feedback-2026-11-03.md), [validation report](.docs/planning-artifacts/prds/prd-G33-Olsen-2026-10-18/validation-report.md), [session logs](.logs/) and [open points](.logs/jarle-austreim-olsen/issues.md).
 
-Stock receipt and consumption, supplier follow-up and optional AI are later work, not implemented core features. The deterministic Standard Explanation works without AI; account access for a possible model integration remains unverified. See [deferred work](.docs/implementation-artifacts/deferred-work.md).
+Optional AI integration is not implemented and has been deferred. The deterministic Standard Explanation works without an AI service. The teacher explicitly requested planning of model choice, key handling, fallback and limiting AI to explaining calculated facts; that plan is linked above, but it is not evidence of a working AI integration. The original assignment text has not been located, so whether AI integration is mandatory has not been verified. See [delivery status and teacher feedback](.docs/implementation-artifacts/leveransestatus.md) and [deferred work](.docs/implementation-artifacts/deferred-work.md).
 
 Member: Jarle Austreim Olsen.

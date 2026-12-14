@@ -6,7 +6,8 @@ import { calculateWeeklyAssessment, explainWeeklyMaterial } from '../../applicat
 import { previewCompletion } from '../../domain/mrp/completion-preview';
 import { previewReceipt, type ReceiptInput, type ReceiptField } from '../../domain/mrp/receipt-preview';
 import type { DeliveryRecord, Scenario } from '../../domain/types/demo';
-import { summarizeDeliveryHistory } from '../../domain/supplier-history/summary';
+import { assessSupplierRisk } from '../../domain/supplier-history/risk';
+import { deliveryDelay, summarizeDeliveryHistory } from '../../domain/supplier-history/summary';
 import type { MaterialAssessment } from '../../domain/mrp/types';
 import { scenarioIds, type ProductionPlan } from '../../domain/types/demo';
 import type { StoragePort } from '../../ports/storage';
@@ -126,11 +127,11 @@ export function App({ storage = browserStorage }: { storage?: StoragePort } = {}
           <WeeklyAssessment materials={assessment.materials} scenarioName={scenario.name} selectedId={selectedMaterial} onSelect={selectMaterial} />
           <section id="stock-movements"><h2>Stock Movements</h2>{receipts.length === 0 ? <p>No receipt records for this scenario yet.</p> : <ul>{receipts.map((receipt) => <li key={receipt.input.receiptId}>{receipt.input.receiptId} — {scenario.materials.find((material) => material.id === receipt.input.materialId)?.name ?? receipt.input.materialId}: {receipt.accepted} {receipt.input.unit} accepted on {receipt.input.receiptDate}</li>)}</ul>}<button ref={receiptButton} type="button" aria-haspopup="dialog" onClick={() => { setSelectedMaterial(undefined); setReceiptOpen(true); }}>Record goods receipt</button></section><section className="settings"><h2>Demo settings</h2><button ref={resetButton} onClick={() => setConfirming(true)}>Reset demo data</button></section>
         </section>
-        {!narrow && <aside className="detail-pane" aria-label="Material detail">{selected ? <MaterialDetail material={selected} records={state.root.deliveryRecords} explanation={explainWeeklyMaterial(scenario, selected)} onClose={closeMaterial} /> : <p>Select a material to inspect its calculation basis.</p>}</aside>}
+        {!narrow && <aside className="detail-pane" aria-label="Material detail">{selected ? <MaterialDetail material={selected} records={state.root.deliveryRecords} explanation={explainWeeklyMaterial(scenario, selected, state.root.deliveryRecords)} onClose={closeMaterial} /> : <p>Select a material to inspect its calculation basis.</p>}</aside>}
       </section>
     </div>
     <p role="status" aria-live="polite">{state.notice}{selected ? ` Material detail updated for ${selected.material}.` : ""}</p>
-    {selected && narrow && !confirming && !editor && <Dialog titleId="detail-title" onCancel={closeMaterial}><MaterialDetail material={selected} records={state.root.deliveryRecords} explanation={explainWeeklyMaterial(scenario, selected)} onClose={closeMaterial} /></Dialog>}
+    {selected && narrow && !confirming && !editor && <Dialog titleId="detail-title" onCancel={closeMaterial}><MaterialDetail material={selected} records={state.root.deliveryRecords} explanation={explainWeeklyMaterial(scenario, selected, state.root.deliveryRecords)} onClose={closeMaterial} /></Dialog>}
     {confirming && <ResetDialog onCancel={closeDialog} onConfirm={reset} />}
     {completion && <CompletionDialog scenario={scenario} epoch={state.root.epoch ?? 'initial'} planId={completion.planId} stale={completion.context !== JSON.stringify([state.root.epoch, scenario])} onCancel={closeCompletion} onPost={(command) => {
       const outcome = postCompletion(state.root, storage, command);
@@ -224,6 +225,7 @@ function ActionList({ materials, selectedId, onSelect }: { materials: MaterialAs
 
 function MaterialDetail({ material, records, explanation, onClose }: { material: MaterialAssessment; records: DeliveryRecord[]; explanation: ReturnType<typeof explainWeeklyMaterial>; onClose: () => void }): React.JSX.Element {
   const quantity = (value?: string) => value === undefined ? 'Unavailable' : `${value} ${material.unit}`;
+  const { risk, diagnostic: riskDiagnostic } = assessSupplierRisk(material, records);
   const history = material.supplier ? summarizeDeliveryHistory(records, material.supplier, material.material, material.leadTimeDays) : undefined;
   return <div className="material-detail"><h2 id="detail-title">Material detail: {material.material}</h2><button data-initial-focus onClick={onClose}>Close detail</button>
     <p><span aria-hidden="true">● </span>{stateLabel(material)}</p>
@@ -235,6 +237,7 @@ function MaterialDetail({ material, records, explanation, onClose }: { material:
       <div><dt>Recommended Order Quantity</dt><dd>{material.recommendedOrderQuantity ? quantity(material.recommendedOrderQuantity) : material.urgency === 'calculation-blocked' ? 'Calculation blocked' : 'No purchase recommendation'}</dd></div>
       <div><dt>Latest Safe Order Date</dt><dd>{material.latestSafeOrderDate ?? (material.urgency === 'no-shortage' ? 'Not applicable' : 'Unavailable')}</dd></div>
     </dl>
+    {(risk || riskDiagnostic) && <section aria-label="Historical supplier risk"><h3>Historical supplier risk</h3>{risk && <p>Historical evidence: greatest recorded delay {risk.greatestDelay} calendar days. Latest safe order date {material.latestSafeOrderDate} plus this delay is {risk.comparisonDate}; production is {risk.basis.productionDate}. {risk.code === 'repeat-delay-could-reach-or-miss' ? 'A repeat delay could reach or miss the production date.' : 'This is historical supplier risk and does not change the calculated quantity or deadline.'}</p>}{riskDiagnostic && <p>{riskDiagnostic}</p>}</section>}
     <section className="supplier-history" aria-labelledby="history-title"><h3 id="history-title">Supplier delivery history</h3>
       <p>Historical evidence for {material.supplier ?? 'unavailable supplier'} and {material.material}; separate from current stock and deadlines.</p>
       {!history || history.validCount === 0 ? <p>No valid delivery history</p> : <dl>
@@ -246,6 +249,7 @@ function MaterialDetail({ material, records, explanation, onClose }: { material:
       {history?.diagnostic && <p>{history.diagnostic}</p>}
       {history && history.classified.length > 0 && <><h4>Delivery records</h4><ul>{history.classified.map(({ record, status }) => <li key={record.id}><strong>{record.id}</strong> — {status}<br />Order Sent Date: {record.orderSentDate || 'Unknown'}; Confirmed Delivery Date: {record.confirmedDeliveryDate || 'Not supplied'}; Actual Receipt Date: {record.actualReceiptDate || 'Unknown'}</li>)}</ul></>}
     </section>
+    {material.material === 'Yogurt lid' && <SupplierComparison material={material} records={records} />}
     <h3>Sequential production rows</h3>{material.rows.map((row) => <section className="detail-row" key={row.planId}><h4>{row.product} · {row.productionDate}</h4><dl>
       <div><dt>Product</dt><dd>{row.product}</dd></div><div><dt>Production date</dt><dd>{row.productionDate}</dd></div>
       <div><dt>Planned quantity</dt><dd>{row.productionQuantity ? `${row.productionQuantity} cups` : 'Unavailable'}</dd></div>
@@ -254,6 +258,37 @@ function MaterialDetail({ material, records, explanation, onClose }: { material:
     </dl></section>)}
     {material.diagnostics.length > 0 && <ul className="diagnostics">{[...new Set(material.diagnostics)].map((message) => <li key={message}>{message}</li>)}</ul>}
   </div>;
+}
+
+function SupplierComparison({ material, records }: { material: MaterialAssessment; records: DeliveryRecord[] }): React.JSX.Element {
+  const suppliers = [{ name: 'DairyPack AS', baselineLeadTime: 3 }, { name: 'PackForm AS', baselineLeadTime: 4 }];
+  return <details className="supplier-comparison"><summary>Compare Yogurt lid suppliers</summary>
+    <p>Descriptive evidence only. This comparison does not select a supplier or change material calculations.</p>
+    <div className="supplier-comparison-grid">{suppliers.map(({ name, baselineLeadTime }) => {
+      const configured = material.supplier?.trim() === name;
+      const leadTime = configured ? material.leadTimeDays : baselineLeadTime;
+      const validLeadTime = typeof leadTime === 'number' && Number.isSafeInteger(leadTime) && leadTime >= 0;
+      const history = summarizeDeliveryHistory(records, name, 'Yogurt lid', leadTime);
+      const excluded = history.classified.length - history.validCount;
+      return <section key={name} aria-label={`${name} comparison`}><h4>{name}</h4>
+        <p>{configured ? 'Configured scenario supplier' : 'Alternative supplier'}</p>
+        <p>Fixed Lead Time: {validLeadTime ? `${leadTime} calendar days${configured ? '' : ' (baseline)'}` : 'Unavailable'}</p>
+        {history.validCount === 0 ? <p>No valid delivery history</p> : <dl>
+          <div><dt>Valid deliveries</dt><dd>{history.validCount}</dd></div>
+          <div><dt>Average actual lead time</dt><dd>{history.averageLeadTime} calendar days</dd></div>
+          <div><dt>Late deliveries</dt><dd>{history.lateCount ?? 'Unavailable'}</dd></div>
+          <div><dt>Greatest delay</dt><dd>{history.greatestDelay === undefined ? 'Unavailable' : `${history.greatestDelay} calendar days`}</dd></div>
+        </dl>}
+        {excluded > 0 && <p>{excluded} incomplete or invalid delivery {excluded === 1 ? 'record is' : 'records are'} excluded from statistics.</p>}
+        {history.diagnostic && <p>{history.diagnostic}</p>}
+        {history.classified.length > 0 && <ul>{history.classified.map((item) => {
+          const { record, status } = item;
+          const delay = status === 'Valid delivery record' ? deliveryDelay(record, item.actualLeadTime, leadTime) : undefined;
+          return <li key={record.id}>{record.id}: {status}; order {record.orderSentDate || 'Unknown'}, confirmed {record.confirmedDeliveryDate || 'Not supplied'}, received {record.actualReceiptDate || 'Unknown'}{status === 'Valid delivery record' && `; actual lead time ${item.actualLeadTime} calendar days; ${delay === undefined ? 'lateness unavailable' : delay === 0 ? 'on time or early' : `${delay} calendar ${delay === 1 ? 'day' : 'days'} late`}`}</li>;
+        })}</ul>}
+      </section>;
+    })}</div>
+  </details>;
 }
 
 

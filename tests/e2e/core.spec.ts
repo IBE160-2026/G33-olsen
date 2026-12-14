@@ -1,5 +1,6 @@
 import { test as base, expect, chromium, type BrowserContext, type Page, type Locator } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
+import { createBaseline } from '../../src/domain/demo/baseline';
 
 const origin = 'http://127.0.0.1:4179';
 async function secureContext(context: BrowserContext, blocked: string[]) {
@@ -66,6 +67,14 @@ test('actual Chromium 200% browser zoom', async ({}, testInfo) => {
     await checkLayout(page, page.getByRole('dialog'));
     await fact(pane, 'Net Need', '0 kg');
     await closeDetail(pane);
+    const lidPane = await detail(page, 'Yogurt lid');
+    await lidPane.getByText('Compare Yogurt lid suppliers').focus();
+    await page.keyboard.press('Enter');
+    await expect(lidPane.getByRole('region', { name: 'DairyPack AS comparison' })).toContainText('Configured scenario supplier');
+    await expect(lidPane.getByRole('region', { name: 'PackForm AS comparison' })).toContainText('4.5 calendar days');
+    await checkLayout(page, page.getByRole('dialog'));
+    await checkTextOverlap(lidPane.locator('.supplier-comparison'));
+    await closeDetail(lidPane);
     await checkTextOverlap(page.locator('.shell'));
     const receiptOpener = page.getByRole('button', { name: 'Record goods receipt' });
     await receiptOpener.click();
@@ -148,7 +157,7 @@ async function journey(page: Page, s: typeof scenarios[number]) {
   for (const [label, value] of [['Gross Need', s.gross], ['Available Quantity before allocation', s.available], ['Net Need', s.net], ['Supplier', s.supplier], ['Fixed Lead Time', s.lead], ['Recommended Order Quantity', s.net], ['Latest Safe Order Date', s.deadline]]) await fact(pane, label, value);
   const explanation = pane.getByRole('region', { name: 'Standard explanation' });
   for (const value of [s.gross, s.available, s.net, s.supplier, s.deadline, 'does not confirm supplier availability']) await expect(explanation).toContainText(value);
-  await expect(explanation.locator('li')).toHaveText(['Order the recommended quantity by the displayed deadline', 'Change the production plan', 'Verify usable inventory']);
+  await expect(explanation.locator('li')).toHaveText(s.id === 'scenario-delayed-delivery' ? ['Contact the named supplier', 'Seek expedited or alternative supply', 'Change the production plan', 'Accept the displayed supplier risk'] : ['Order the recommended quantity by the displayed deadline', 'Change the production plan', 'Verify usable inventory']);
   await closeDetail(pane);
   const unaffected = await detail(page, s.unaffected);
   await fact(unaffected, 'Net Need', `0 ${s.unaffected === 'Yogurt cup' ? 'cup' : 'lid'}`);
@@ -299,11 +308,55 @@ test('supplier history is descriptive and inspectable on mobile', async ({ page 
   const pane = await detail(page, 'Yogurt lid');
   const history = pane.getByRole('region', { name: 'Supplier delivery history' });
   await expect(history).toContainText('6.0 calendar days');
+  await expect(pane.getByRole('region', { name: 'Historical supplier risk' })).toContainText('A repeat delay could reach or miss the production date.');
+  await expect(pane.getByRole('region', { name: 'Standard explanation' })).toContainText('Contact the named supplier');
   await expect(history).toContainText('delivery-dairypack-lid-1');
   await expect(history).toContainText('Valid delivery record');
+  await expect(pane.getByRole('button', { name: 'Close detail' })).toBeFocused();
+  const compare = pane.getByText('Compare Yogurt lid suppliers');
+  await compare.focus();
+  await page.keyboard.press('Enter');
+  await expect(pane.getByRole('region', { name: 'DairyPack AS comparison' })).toContainText('Configured scenario supplier');
+  await expect(pane.getByRole('region', { name: 'PackForm AS comparison' })).toContainText('4.5 calendar days');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   await expect(pane).toContainText('100 lid');
   await expect(pane).toContainText('2026-11-07');
-  await expect(pane.getByRole('button', { name: 'Close detail' })).toBeFocused();
   await closeDetail(pane);
   expect(await page.evaluate(() => JSON.stringify(localStorage))).toBe(before);
+});
+
+test('comparison retains partial evidence and never changes planning across scenario edits', async ({ page }) => {
+  const root = createBaseline();
+  root.activeScenarioId = 'scenario-delayed-delivery';
+  root.deliveryRecords = root.deliveryRecords.filter((record) => record.supplier !== 'DairyPack AS');
+  await page.goto('/');
+  await page.evaluate((fixture) => localStorage.setItem('prosjektmelk.demo.v1', JSON.stringify(fixture)), root);
+  await page.reload();
+  const before = await page.evaluate(() => localStorage.getItem('prosjektmelk.demo.v1'));
+  const pane = await detail(page, 'Yogurt lid');
+  await expect(pane).toContainText('100 lid');
+  await expect(pane).toContainText('2026-11-07');
+  await pane.getByText('Compare Yogurt lid suppliers').click();
+  await expect(pane.getByRole('region', { name: 'DairyPack AS comparison' })).toContainText('No valid delivery history');
+  await expect(pane.getByRole('region', { name: 'PackForm AS comparison' })).toContainText('4.5 calendar days');
+  await closeDetail(pane);
+  expect(await page.evaluate(() => localStorage.getItem('prosjektmelk.demo.v1'))).toBe(before);
+  await page.getByRole('button', { name: 'Record goods receipt' }).click();
+  const receipt = page.getByRole('dialog', { name: 'Preview goods receipt' });
+  await receipt.getByLabel('Receipt ID').fill('comparison-incomplete');
+  await receipt.getByLabel('Material', { exact: true }).selectOption({ label: 'Yogurt lid' });
+  await receipt.getByLabel('Total received').fill('10');
+  await receipt.getByLabel('Rejected quantity').fill('0');
+  await receipt.getByLabel('Actual Receipt Date').fill('2026-11-03');
+  await receipt.getByLabel('Order Sent Date unknown').check();
+  await receipt.getByRole('button', { name: 'Preview receipt' }).click();
+  await receipt.getByRole('button', { name: 'Confirm and post receipt' }).click();
+  await edit(page, '500');
+  await page.getByLabel('Demo Scenario', { exact: true }).selectOption('scenario-plan-increase');
+  await page.getByLabel('Demo Scenario', { exact: true }).selectOption('scenario-delayed-delivery');
+  const after = await detail(page, 'Yogurt lid');
+  await expect(after).toContainText('No purchase recommendation');
+  await after.getByText('Compare Yogurt lid suppliers').click();
+  await expect(after.getByRole('region', { name: 'DairyPack AS comparison' })).toContainText('1 incomplete or invalid delivery record is excluded');
+  await closeDetail(after);
 });

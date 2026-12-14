@@ -1,5 +1,6 @@
 import type { MaterialAssessment } from './types';
 import { parseDateOnly } from './date-only';
+import type { SupplierRisk } from '../supplier-history/risk';
 
 export type StandardExplanation = { sentences: string[]; options: string[] };
 
@@ -8,7 +9,7 @@ const stockOption = 'Verify usable inventory';
 const orderOption = 'Order the recommended quantity by the displayed deadline';
 
 /** Render only facts already validated by the assessment; this function has no effects. */
-export function explainMaterial(week: string, material: MaterialAssessment): StandardExplanation {
+export function explainMaterial(week: string, material: MaterialAssessment, risk?: SupplierRisk, riskDiagnostic?: string): StandardExplanation {
   const quantity = (value: string) => `${value} ${material.unit}`;
   const sentences: string[] = [];
   const completeSequence = material.rows.every((row) => parseDateOnly(row.productionDate) && row.grossNeed !== undefined
@@ -58,7 +59,11 @@ export function explainMaterial(week: string, material: MaterialAssessment): Sta
     const date = parseDateOnly(row.productionDate) ? ` on ${row.productionDate}` : '';
     return `${row.product}${date} (row ${row.planId}): ${diagnostic.message}`;
   }));
-  const options = positive && material.supplier
+  if (risk) {
+    sentences.push(`${material.supplier} has ${risk.validCount} valid complete deliveries with average actual lead time ${risk.averageLeadTime} days, ${risk.lateCount} late deliveries, and a greatest recorded delay of ${risk.greatestDelay} calendar days. The risk is attached to ${risk.basis.product} on ${risk.basis.productionDate}. ${risk.code === 'repeat-delay-could-reach-or-miss' ? 'A repeat delay could reach or miss the production date.' : 'This is historical supplier risk and does not change the calculated quantity or deadline.'}`);
+  }
+  if (riskDiagnostic) sentences.push(riskDiagnostic);
+  const options = risk && material.urgency !== 'deadline-unavailable' ? ['Contact the named supplier', 'Seek expedited or alternative supply', planOption, 'Accept the displayed supplier risk'] : positive && material.supplier
     ? material.latestSafeOrderDate && material.urgency !== 'deadline-unavailable' ? [orderOption, planOption, stockOption] : [planOption, stockOption]
     : [];
   return { sentences, options };
