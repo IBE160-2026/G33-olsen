@@ -17,7 +17,7 @@ Story 3.2 viser kvalifisert historisk risiko og bevarer standardforklaringen ved
 
 146 enhets- og integrasjonstester, 18 nettlesertester, bygg og lint er grønne. Nettlesertestene ble kjørt på nytt etter en rettelse i testens fokusrekkefølge. Begge historiene er klare for gjennomgang, ikke menneskelig godkjent.
 
-Oppfølging kl. 19:03: Uavhengig gjennomgang fant manglende faktisk ledetid og forsinkelse per levering og manglende UI-assertasjoner for forsinkelsesstatistikk; dette ble rettet og testet. Sammenligningen besto tastatur- og layouttest ved faktisk 200 % Chromium-zoom. README og en ny leveransestatus ble oppdatert mot faglærerens tilbakemelding. En separat kopi med ny installasjon fra lokal npm-cache besto bygg og testene. Faglærer omtaler KI-forklaringen og ber om en plan for modellvalg, nøkkel, fallback og faktagrunnlag; integrasjonen er fortsatt utsatt etter brukerens instruks.
+Oppfølging: Uavhengig gjennomgang fant manglende faktisk ledetid og forsinkelse per levering, manglende UI-assertasjoner for forsinkelsesstatistikk og manglende nettlesertest for ufullstendig historikk og scenarioendring; dette ble rettet og testet. De 18 eksisterende nettlesertestene og den nye nettlesertesten passerte, sistnevnte separat. Sammenligningen besto tastatur- og layouttest ved faktisk 200 % Chromium-zoom. README og en ny leveransestatus ble oppdatert mot faglærerens tilbakemelding. En separat kopi med ny installasjon fra lokal npm-cache besto bygg og de 18 daværende nettlesertestene. Faglærer omtaler KI-forklaringen og ber om en plan for modellvalg, nøkkel, fallback og faktagrunnlag; integrasjonen er fortsatt utsatt etter brukerens instruks.
 
 ### Åpne punkter
 
