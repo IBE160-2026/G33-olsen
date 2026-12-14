@@ -6,6 +6,8 @@ ProsjektMelk is a fictional dairy procurement planning dashboard for the IBE160 
 
 The supported baseline verified in the clean rehearsal is Node.js **26.8.2** with npm **11.19.1** on macOS arm64. Installation and downloading the Playwright browser require network access; the running application needs no sign-in, private key, provider account or paid service.
 
+**API keys for the current application: none.** The implemented app does not call an external AI API, so there is no API key to generate or configure for local testing. The checked-in `.env.example` describes a possible future OpenAI integration only; adding a key will not enable AI functionality in the current app. If that integration is implemented later, its required credentials and setup must be documented for the implemented server. Never commit a real API key; local `.env` files are ignored by Git.
+
 From the project root:
 
 ```sh
