@@ -14,8 +14,9 @@ Beregn gyldige og ekskluderte leveranser etter MRP-R5, hold historikken adskilt 
 
 Leverandørhistorikk vises i materialdetaljen. Review førte til sterkere tester for materialskille, faktisk mottak, delte data, datoer og lange ID-er. Alle 137 enhets- og integrasjonstester og 18 nettlesertester passerte, samt bygging, lint og avgrenset formatkontroll. En typefeil i en testmock ble rettet før vellykket bygging. Story 3.1 står i review.
 
+Ved gjennomgang 2026-12-14 bekreftet brukeren at leveringshistorikken fungerer. Story 3.1 er markert som godkjent i sprintstatus.
+
 ### Åpne punkter
 
-- Gjennomfør menneskelig gjennomgang av Story 3.1 før godkjenning.
 - Leverandørrisiko og sammenligning hører til Story 3.2 og 3.3.
 - Oppgavetekstens øvrige krav og sluttdokumentasjonen må fortsatt kontrolleres; brukeren opplyste at Codex er tillatt.
