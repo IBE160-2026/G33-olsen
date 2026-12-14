@@ -3,6 +3,8 @@ import { createLocalStorage } from '../../adapters/browser-storage/local-storage
 import { captureEditContext, initialize, resetDemoData, selectScenario, updateOutstandingPlan, validateProductionEdit, weeklyPlans,
   type AppState, type EditContext, type EditRejection, type PlanEditCommand } from '../../application/scenario-state';
 import { calculateWeeklyAssessment, explainWeeklyMaterial } from '../../application/weekly-assessment';
+import { previewReceipt, type ReceiptInput, type ReceiptField } from '../../domain/mrp/receipt-preview';
+import type { Scenario } from '../../domain/types/demo';
 import type { MaterialAssessment } from '../../domain/mrp/types';
 import { scenarioIds, type ProductionPlan } from '../../domain/types/demo';
 import type { StoragePort } from '../../ports/storage';
@@ -18,6 +20,9 @@ const browserStorage = (() => {
 export function App({ storage = browserStorage }: { storage?: StoragePort } = {}): React.JSX.Element {
   const [state, setState] = useState<AppState>(() => initialize(storage));
   const [confirming, setConfirming] = useState(false);
+  const [receiptOpen, setReceiptOpen] = useState(false);
+  const receiptButton = useRef<HTMLButtonElement>(null);
+  const closeReceipt = () => { setReceiptOpen(false); restoreFocus(receiptButton.current); };
   const [selectedMaterial, setSelectedMaterial] = useState<string>();
   const [narrow, setNarrow] = useState(() => window.innerWidth < 1280);
   const materialButton = useRef<HTMLButtonElement | null>(null);
@@ -80,10 +85,10 @@ export function App({ storage = browserStorage }: { storage?: StoragePort } = {}
     return result;
   }
   return <main>
-    <div inert={confirming || Boolean(editor) || Boolean(selected && narrow && !confirming && !editor)}>
+    <div inert={confirming || receiptOpen || Boolean(editor) || Boolean(selected && narrow && !confirming && !editor)}>
       <header className="context"><p><strong>Demo Scenario:</strong> {scenario.name} ({scenario.id})</p><p><strong>ISO week:</strong> {scenario.isoWeek}</p><p><strong>Planning Date:</strong> {scenario.planningDate}</p><p>Current-state demo</p></header>
       <section className="shell">
-        <nav aria-label="Primary"><strong>Plan &amp; Alerts</strong></nav>
+        <nav aria-label="Primary"><strong>Plan &amp; Alerts</strong><p><a href="#stock-movements">Stock Movements</a></p></nav>
         <section>
           <h1>Operational Workbench</h1>
           <label htmlFor="scenario">Demo Scenario</label>
@@ -106,7 +111,7 @@ export function App({ storage = browserStorage }: { storage?: StoragePort } = {}
             </tr>)}</tbody>
           </table>
           <WeeklyAssessment materials={assessment.materials} scenarioName={scenario.name} selectedId={selectedMaterial} onSelect={selectMaterial} />
-          <section className="settings"><h2>Demo settings</h2><button ref={resetButton} onClick={() => setConfirming(true)}>Reset demo data</button></section>
+          <section id="stock-movements"><h2>Stock Movements</h2><p>No receipt records for this scenario yet.</p><button ref={receiptButton} type="button" aria-haspopup="dialog" onClick={() => { setSelectedMaterial(undefined); setReceiptOpen(true); }}>Record goods receipt</button></section><section className="settings"><h2>Demo settings</h2><button ref={resetButton} onClick={() => setConfirming(true)}>Reset demo data</button></section>
         </section>
         {!narrow && <aside className="detail-pane" aria-label="Material detail">{selected ? <MaterialDetail material={selected} explanation={explainWeeklyMaterial(scenario, selected)} onClose={closeMaterial} /> : <p>Select a material to inspect its calculation basis.</p>}</aside>}
       </section>
@@ -115,6 +120,7 @@ export function App({ storage = browserStorage }: { storage?: StoragePort } = {}
     {selected && narrow && !confirming && !editor && <Dialog titleId="detail-title" onCancel={closeMaterial}><MaterialDetail material={selected} explanation={explainWeeklyMaterial(scenario, selected)} onClose={closeMaterial} /></Dialog>}
     {confirming && <ResetDialog onCancel={closeDialog} onConfirm={reset} />}
     {editor && <PlanEditor {...editor} onCancel={closeEditor} onSave={saveEdit} />}
+    {receiptOpen && <ReceiptDialog scenario={scenario} onCancel={closeReceipt} />}
   </main>;
 }
 
@@ -229,7 +235,7 @@ function Dialog({ titleId, onCancel, children }: { titleId: string; onCancel: ()
     const trap = (event: KeyboardEvent) => {
       if (event.key === 'Escape') { event.preventDefault(); onCancel(); return; }
       if (event.key !== 'Tab') return;
-      const focusable = dialog.current?.querySelectorAll<HTMLElement>('a[href], input, button:not([disabled])') ?? [];
+      const focusable = dialog.current?.querySelectorAll<HTMLElement>('a[href], input:not([disabled]), select:not([disabled]), button:not([disabled])') ?? [];
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
       if (!first || !last) return;
@@ -240,4 +246,40 @@ function Dialog({ titleId, onCancel, children }: { titleId: string; onCancel: ()
     return () => window.removeEventListener('keydown', trap);
   }, [onCancel]);
   return <div className="backdrop"><section ref={dialog} className="dialog" role="dialog" aria-modal="true" aria-labelledby={titleId}>{children}</section></div>;
+}
+
+
+function ReceiptDialog({ scenario, onCancel }: { scenario: Scenario; onCancel: () => void }): React.JSX.Element {
+  const [input, setInput] = useState<ReceiptInput>({ receiptId: '', materialId: '', supplier: '', unit: '', total: '', rejected: '', receiptDate: '', orderDate: '', orderUnknown: false, confirmedDate: '' });
+  const [result, setResult] = useState<ReturnType<typeof previewReceipt>>();
+  const previewHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { if (result?.preview) previewHeading.current?.focus(); }, [result]);
+  const update = (patch: Partial<ReceiptInput>) => {
+    const next = { ...input, ...patch };
+    setInput(next);
+    setResult((previous) => previous && previous.errors.length > 0 ? { errors: previewReceipt(scenario, next).errors } : undefined);
+  };
+  const errors = result?.errors ?? [];
+  const error = (field: ReceiptField) => errors.find((item) => item.field === field);
+  const attrs = (field: ReceiptField) => ({ 'aria-invalid': Boolean(error(field)), 'aria-describedby': error(field) ? `receipt-${field}-error` : undefined });
+  const message = (field: ReceiptField) => error(field) && <p className="field-error" id={`receipt-${field}-error`}>{error(field)?.message}</p>;
+  const material = scenario.materials.find((item) => item.id === input.materialId);
+  return <Dialog titleId="receipt-title" onCancel={onCancel}><h2 id="receipt-title">Preview goods receipt</h2>
+    <p>Demo Scenario: {scenario.name} · Planning Date: {scenario.planningDate}</p>
+    <form noValidate onSubmit={(event) => { event.preventDefault(); setResult(previewReceipt(scenario, input)); }}>
+      {errors.length > 0 && <div className="edit-feedback" role="alert"><p>Correct the following before previewing:</p><ul>{errors.map((item, index) => <li key={`${item.field}-${index}`}><a href={`#receipt-${item.field}`} onClick={(event) => { event.preventDefault(); document.getElementById(`receipt-${item.field}`)?.focus(); }}>{item.message}</a></li>)}</ul></div>}
+      <label htmlFor="receipt-receiptId">Receipt ID</label><input id="receipt-receiptId" data-initial-focus value={input.receiptId} onChange={(e) => update({ receiptId: e.target.value })} {...attrs('receiptId')} />{message('receiptId')}
+      <label htmlFor="receipt-materialId">Material</label><select id="receipt-materialId" value={input.materialId} onChange={(e) => { const selected = scenario.materials.find((item) => item.id === e.target.value); update({ materialId: e.target.value, supplier: selected?.supplier ?? '', unit: selected?.unit ?? '' }); }} {...attrs('materialId')}><option value="">Select Material</option>{scenario.materials.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>{message('materialId')}
+      <label htmlFor="receipt-supplier">Supplier</label><select id="receipt-supplier" value={input.supplier} onChange={(e) => update({ supplier: e.target.value })} {...attrs('supplier')}><option value="">Select supplier</option>{material && <option value={material.supplier}>{material.supplier}</option>}</select>{message('supplier')}
+      <label htmlFor="receipt-unit">Canonical unit</label><select id="receipt-unit" value={input.unit} onChange={(e) => update({ unit: e.target.value })} {...attrs('unit')}><option value="">Select unit</option>{['kg', 'cup', 'seal', 'lid'].map((unit) => <option key={unit}>{unit}</option>)}</select>{message('unit')}
+      <label htmlFor="receipt-total">Total received</label><input id="receipt-total" inputMode="decimal" value={input.total} onChange={(e) => update({ total: e.target.value })} {...attrs('total')} />{message('total')}
+      <label htmlFor="receipt-rejected">Rejected quantity</label><input id="receipt-rejected" inputMode="decimal" value={input.rejected} onChange={(e) => update({ rejected: e.target.value })} {...attrs('rejected')} />{message('rejected')}
+      <label htmlFor="receipt-receiptDate">Actual Receipt Date</label><input id="receipt-receiptDate" placeholder="YYYY-MM-DD" value={input.receiptDate} onChange={(e) => update({ receiptDate: e.target.value })} {...attrs('receiptDate')} />{message('receiptDate')}
+      <label htmlFor="receipt-orderDate">Order Sent Date</label><input id="receipt-orderDate" placeholder="YYYY-MM-DD" disabled={input.orderUnknown} value={input.orderDate} onChange={(e) => update({ orderDate: e.target.value })} {...attrs('orderDate')} />{message('orderDate')}
+      <label><input type="checkbox" checked={input.orderUnknown} onChange={(e) => update({ orderUnknown: e.target.checked, orderDate: e.target.checked ? '' : input.orderDate })} /> Order Sent Date unknown</label>
+      <label htmlFor="receipt-confirmedDate">Confirmed Delivery Date (optional)</label><input id="receipt-confirmedDate" placeholder="YYYY-MM-DD" value={input.confirmedDate} onChange={(e) => update({ confirmedDate: e.target.value })} {...attrs('confirmedDate')} />{message('confirmedDate')}
+      <div className="dialog-actions"><button type="submit">Preview receipt</button><button type="button" onClick={onCancel}>Cancel</button></div>
+    </form>
+    <div role="status" aria-live="polite">{result?.preview && <section><h3 ref={previewHeading} tabIndex={-1}>Receipt preview — not posted</h3><p>{result.preview.material} · {result.preview.supplier}</p><p>Total: {result.preview.total} {result.preview.unit}; rejected: {result.preview.rejected} {result.preview.unit}; accepted: {result.preview.accepted} {result.preview.unit}.</p><p>Existing physical stock: {result.preview.stock} {result.preview.unit}; projected physical stock: {result.preview.projected} {result.preview.unit}.</p><p>Actual Receipt Date: {result.preview.receiptDate}; Order Sent Date: {result.preview.orderDate ?? 'Unknown'}; Confirmed Delivery Date: {result.preview.confirmedDate ?? 'Not supplied'}.</p><p>{result.preview.deliveryStatus}</p></section>}</div>
+  </Dialog>;
 }

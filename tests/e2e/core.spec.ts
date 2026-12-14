@@ -67,6 +67,22 @@ test('actual Chromium 200% browser zoom', async ({}, testInfo) => {
     await fact(pane, 'Net Need', '0 kg');
     await closeDetail(pane);
     await checkTextOverlap(page.locator('.shell'));
+    const receiptOpener = page.getByRole('button', { name: 'Record goods receipt' });
+    await receiptOpener.click();
+    const receipt = page.getByRole('dialog', { name: 'Preview goods receipt' });
+    await receipt.getByLabel('Receipt ID').fill('zoom-receipt');
+    await receipt.getByLabel('Material', { exact: true }).selectOption({ label: 'Yogurt cup' });
+    await receipt.getByLabel('Total received').fill('500');
+    await receipt.getByLabel('Rejected quantity').fill('20');
+    const date = await page.locator('.context p').filter({ hasText: 'Planning Date:' }).textContent();
+    await receipt.getByLabel('Actual Receipt Date').fill(date!.match(/\d{4}-\d{2}-\d{2}/)![0]);
+    await receipt.getByLabel('Order Sent Date unknown').check();
+    await receipt.getByRole('button', { name: 'Preview receipt' }).click();
+    await expect(receipt.getByText(/accepted: 480 cup/)).toBeVisible();
+    await expect(receipt.getByText('Incomplete delivery record')).toBeVisible();
+    await checkLayout(page, receipt);
+    await page.keyboard.press('Escape');
+    await expect(receiptOpener).toBeFocused();
   } finally {
     await context.close();
     expect(blocked, 'Unexpected external HTTP or WebSocket attempts').toEqual([]);
@@ -188,7 +204,7 @@ test('isolation, reload, reset cancellation and confirmed reset', async ({ page 
 });
 
 async function checkLayout(page: Page, container: Locator) {
-  const items = container.locator('h2, h3, h4, p, dt, dd, label, input, button, li');
+  const items = container.locator('h2, h3, h4, p, dt, dd, label, input, select, button, li');
   for (const item of await items.all()) {
     await item.scrollIntoViewIfNeeded();
     await expect(item).toBeVisible();
@@ -198,7 +214,7 @@ async function checkLayout(page: Page, container: Locator) {
       const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
       return { left: rect.left - parent.left, right: parent.right - rect.right,
         clipped: element.scrollWidth > element.clientWidth + 1,
-        covered: element.matches('button, input') && !(hit === element || element.contains(hit)) };
+        covered: element.matches('button, input, select') && !(hit === element || element.contains(hit)) };
     });
     expect(dimensions.left).toBeGreaterThanOrEqual(-1);
     expect(dimensions.right).toBeGreaterThanOrEqual(-1);

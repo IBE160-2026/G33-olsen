@@ -58,3 +58,6 @@
 }
 .standard-explanation p { line-height: 1.5; }
 .standard-explanation li + li { margin-top: 0.35rem; }
+.dialog input[type="checkbox"] { width: auto; min-height: 24px; margin-right: .5rem; vertical-align: middle; }
+.dialog select { max-width: 100%; }
+.dialog { overflow-wrap: anywhere; }
