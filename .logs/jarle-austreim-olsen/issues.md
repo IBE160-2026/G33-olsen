@@ -2,7 +2,7 @@
 
 - [x] 2026-12-14 [Story 3.1 – leveringshistorikk](982-2026-12-14-18-44-54-story-3-1-leveringshistorikk.md) — Gjennomfør menneskelig gjennomgang før historien settes til ferdig. (godkjent 2026-12-14)
 - [x] 2026-12-14 [Story 3.1 – leveringshistorikk](982-2026-12-14-18-44-54-story-3-1-leveringshistorikk.md) — Implementer leverandørrisiko og sammenligning i Story 3.2 og 3.3. (implementert 2026-12-14; gjennomgang gjenstår)
-- [ ] 2026-12-14 [Story 3.2 og 3.3](981-2026-12-14-18-59-00-leverandorrisiko-og-sammenligning.md) — Gjennomfør menneskelig gjennomgang av Story 3.3. Story 3.2 er godkjent 2026-12-14. Sammenligningen er kontrollert ved faktisk 200 % Chromium-zoom.
+- [x] 2026-12-14 [Story 3.2 og 3.3](981-2026-12-14-18-59-00-leverandorrisiko-og-sammenligning.md) — Gjennomfør menneskelig gjennomgang av leverandørrisiko og sammenligning. (godkjent 2026-12-14; sammenligningen er kontrollert ved faktisk 200 % Chromium-zoom)
 - [ ] 2026-12-14 [Story 3.2 og 3.3](981-2026-12-14-18-59-00-leverandorrisiko-og-sammenligning.md) — Brukeren har utsatt KI-integrasjon. Oppgaveteksten er ikke funnet, så eventuelt krav om KI er ikke verifisert.
 
 - [x] 2026-12-14 [Story 2.4 – produksjonsføring](984-2026-12-14-18-35-21-story-2-4-produksjonsforing.md) — Gjennomfør menneskelig gjennomgang før historien settes til ferdig. (godkjent 2026-12-14)

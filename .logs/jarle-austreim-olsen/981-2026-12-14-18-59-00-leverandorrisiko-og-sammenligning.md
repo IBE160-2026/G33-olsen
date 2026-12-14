@@ -21,8 +21,9 @@ Oppfølging: Uavhengig gjennomgang fant manglende faktisk ledetid og forsinkelse
 
 Brukeren gjennomgikk og godkjente historisk leverandørrisiko (Story 3.2) 2026-12-14. Leverandørsammenligningen gjenstår til gjennomgang.
 
+Brukeren gjennomgikk og godkjente også leverandørsammenligningen (Story 3.3) 2026-12-14. Alle historier i Epic 2 og 3 er godkjent, og sprintstatus er oppdatert.
+
 ### Åpne punkter
 
-- Gjennomfør menneskelig gjennomgang av Story 3.3.
 - KI-integrasjonen er utsatt etter brukerens ønske; oppgaveteksten er ikke funnet, så et eventuelt obligatorisk KI-krav er ikke verifisert.
 - Kontroller øvrige obligatoriske krav og eksamensdokumentasjon som allerede er ført i issues.md.
