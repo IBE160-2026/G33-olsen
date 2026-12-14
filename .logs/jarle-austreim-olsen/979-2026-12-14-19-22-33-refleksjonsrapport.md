@@ -26,6 +26,8 @@ Undersøkelse av sesjonsfiler fant fire hovedsamtaler registrert fra VS Code med
 
 Etter videre kontroll mot de fire hovedsamtalene ble uttrekket oppdatert: 304 tekstblokker ga 304 meldinger, med aktivitet fra 19. september til 14. desember 2026. Tre bildevedlegg og åtte automatiske miljøtekstblokker er utelatt; brukeren opplyser at bildene gjaldt innledende hjelp og trolig ikke er relevante. Tellingen gjelder den avgrensede kilden på kontrolltidspunktet og beviser ikke at alle mulige samtaler eller vedlegg er bevart. Uttrekket må fortsatt leses gjennom før deling.
 
+Brukeren ba deretter uttrykkelig om å laste opp uttrekket og opplyste at han mente samtalene bare inneholdt prosjektmateriale. Uttrekket er lagret i `.docs/eksamensdokumentasjon/promptlogg.md` i commit `ebfebe2`. En enkel mønsterkontroll fant ingen typiske API-nøkler, private nøkkeloverskrifter eller e-postadresser; dette garanterer ikke at annen privat informasjon er fraværende. Opplasting til GitHub følger etter loggføring.
+
 ### Åpne punkter
 
 - Fullfør personlige refleksjoner, bekreft gruppe- og verktøyopplysninger og kontroller promptlogger og ordantall før innlevering.
