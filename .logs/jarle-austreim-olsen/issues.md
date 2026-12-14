@@ -1,7 +1,9 @@
 # Åpne punkter
 
 - [ ] 2026-12-14 [Story 3.1 – leveringshistorikk](982-2026-12-14-18-44-54-story-3-1-leveringshistorikk.md) — Gjennomfør menneskelig gjennomgang før historien settes til ferdig.
-- [ ] 2026-12-14 [Story 3.1 – leveringshistorikk](982-2026-12-14-18-44-54-story-3-1-leveringshistorikk.md) — Fullfør leverandørrisiko og sammenligning i Story 3.2 og 3.3 hvis krav og tid tilsier det.
+- [x] 2026-12-14 [Story 3.1 – leveringshistorikk](982-2026-12-14-18-44-54-story-3-1-leveringshistorikk.md) — Implementer leverandørrisiko og sammenligning i Story 3.2 og 3.3. (implementert 2026-12-14; gjennomgang gjenstår)
+- [ ] 2026-12-14 [Story 3.2 og 3.3](981-2026-12-14-18-59-00-leverandorrisiko-og-sammenligning.md) — Gjennomfør menneskelig gjennomgang av begge historiene og uavhengig review av sammenligningen. Kontroller sammenligningen ved 200 % zoom.
+- [ ] 2026-12-14 [Story 3.2 og 3.3](981-2026-12-14-18-59-00-leverandorrisiko-og-sammenligning.md) — Brukeren har utsatt KI-integrasjon. Oppgaveteksten er ikke funnet, så eventuelt krav om KI er ikke verifisert.
 
 - [ ] 2026-12-14 [Story 2.4 – produksjonsføring](984-2026-12-14-18-35-21-story-2-4-produksjonsforing.md) — Gjennomfør menneskelig gjennomgang før historien settes til ferdig.
 - [ ] 2026-12-14 [Story 2.4 – produksjonsføring](984-2026-12-14-18-35-21-story-2-4-produksjonsforing.md) — Vurder komplett lagerbevegelseslogg for historisk saldo ved en senere utvidelse; se deferred-work.md.
