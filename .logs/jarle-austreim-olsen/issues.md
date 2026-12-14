@@ -1,5 +1,8 @@
 # Åpne punkter
 
+- [ ] 2026-12-14 [Story 1.7 – ren oppstart](991-2026-12-14-13-35-58-story-1-7-ren-oppstart.md) — Gjennomfør menneskelig gjennomgang av dokumentasjon og evidens før historien settes til ferdig.
+- [ ] 2026-12-14 [Story 1.7 – ren oppstart](991-2026-12-14-13-35-58-story-1-7-ren-oppstart.md) — Vurder senere om formateringskontrollen skal utvides fra dagens dokumenterte utvalg til hele kodebasen.
+
 - [x] 2026-12-13 [Story 1.6 – nettlesertest](992-2026-12-13-story-1-6-nettlesertest.md) — Godkjenn spesifikasjonen før implementering. (løst 2026-12-14)
 - [ ] 2026-12-14 [Story 1.6 – nettlesertest](992-2026-12-13-story-1-6-nettlesertest.md) — Gjennomfør menneskelig gjennomgang før historien settes til ferdig.
 
