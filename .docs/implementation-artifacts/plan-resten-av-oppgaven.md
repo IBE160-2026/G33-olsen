@@ -27,4 +27,4 @@ Planen prioriterer en stabil og etterprøvbar eksamensleveranse med begrenset ti
 
 ## Status ved planlegging
 
-Epic 1 og Story 2.1–2.2 er godkjent. Story 2.3 er gjennomgått og står til menneskelig godkjenning. Story 2.4 og Epic 3–4 gjenstår. Den siste lokale kontrollen av 2.3 passerte 118 enhets-/integrasjonstester, 13 nettlesertester og bygging. Skjermleserbruk, full WCAG-samsvar og Linux er ikke dokumentert som verifisert. Formateringskontrollen dekker bare et dokumentert utvalg filer.
+Epic 1 og Story 2.1–2.2 er godkjent. Story 2.3 og 2.4 er gjennomgått og står til menneskelig godkjenning; Epic 3–4 gjenstår. Siste lokale kontroll etter Story 2.4 passerte 131 enhets-/integrasjonstester, 14 nettlesertester og bygging. Skjermleserbruk, full WCAG-samsvar og Linux er ikke dokumentert som verifisert. Formateringskontrollen dekker bare et dokumentert utvalg filer.

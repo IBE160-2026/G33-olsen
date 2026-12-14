@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createLocalStorage } from '../../adapters/browser-storage/local-storage';
-import { captureEditContext, initialize, resetDemoData, selectScenario, postGoodsReceipt, updateOutstandingPlan, validateProductionEdit, weeklyPlans,
-  type AppState, type EditContext, type EditRejection, type PlanEditCommand, type ReceiptCommand } from '../../application/scenario-state';
+import { captureEditContext, initialize, resetDemoData, selectScenario, postGoodsReceipt, postCompletion, updateOutstandingPlan, validateProductionEdit, weeklyPlans,
+  type AppState, type EditContext, type EditRejection, type PlanEditCommand, type ReceiptCommand, type CompletionCommand } from '../../application/scenario-state';
 import { calculateWeeklyAssessment, explainWeeklyMaterial } from '../../application/weekly-assessment';
 import { previewCompletion } from '../../domain/mrp/completion-preview';
 import { previewReceipt, type ReceiptInput, type ReceiptField } from '../../domain/mrp/receipt-preview';
@@ -24,6 +24,9 @@ export function App({ storage = browserStorage }: { storage?: StoragePort } = {}
   const [receiptOpen, setReceiptOpen] = useState(false);
   const [completion, setCompletion] = useState<{ planId: string; context: string }>();
   const completionButton = useRef<HTMLButtonElement | null>(null);
+  const historyControls = useRef(new Map<string, HTMLElement>());
+  const focusHistory = useRef<string | undefined>(undefined);
+  useEffect(() => { if (focusHistory.current) { historyControls.current.get(focusHistory.current)?.focus(); focusHistory.current = undefined; } }, [state]);
   const closeCompletion = () => { setCompletion(undefined); restoreFocus(completionButton.current); };
   const receiptButton = useRef<HTMLButtonElement>(null);
   const closeReceipt = () => { setReceiptOpen(false); restoreFocus(receiptButton.current); };
@@ -107,7 +110,7 @@ export function App({ storage = browserStorage }: { storage?: StoragePort } = {}
             <tbody>{weeklyPlans(scenario).map((plan) => <tr key={plan.id}>
               <td data-label="Product">{plan.product}</td><td data-label="Production date">{plan.productionDate}</td>
               <td data-label="Planned cups">{plan.quantity}</td><td data-label="Status">{plan.status === 'completed' ? 'Completed' : 'Outstanding'}</td>
-              <td>{plan.status === 'outstanding' && <button type="button" aria-haspopup="dialog"
+              <td>{plan.status === 'completed' && <details><summary ref={(element) => { if (element) historyControls.current.set(plan.id, element); else historyControls.current.delete(plan.id); }}>Consumption history</summary>{(state.root.completions ?? []).filter((record) => record.scenarioId === scenario.id && record.planId === plan.id).map((record) => <div key={record.commandId}><p>{record.quantity} cups · {record.productionDate}</p><ul>{record.reviewed.materials.map((material) => <li key={material.id}>{material.name}: {material.consumption} {material.unit}</li>)}</ul></div>)}</details>}{plan.status === 'outstanding' && <button type="button" aria-haspopup="dialog"
                 aria-label={`Edit plan for ${plan.product} on ${plan.productionDate}`}
                 onClick={(event) => {
                   editButton.current = event.currentTarget;
@@ -128,7 +131,11 @@ export function App({ storage = browserStorage }: { storage?: StoragePort } = {}
     <p role="status" aria-live="polite">{state.notice}{selected ? ` Material detail updated for ${selected.material}.` : ""}</p>
     {selected && narrow && !confirming && !editor && <Dialog titleId="detail-title" onCancel={closeMaterial}><MaterialDetail material={selected} explanation={explainWeeklyMaterial(scenario, selected)} onClose={closeMaterial} /></Dialog>}
     {confirming && <ResetDialog onCancel={closeDialog} onConfirm={reset} />}
-    {completion && <CompletionDialog scenario={scenario} planId={completion.planId} stale={completion.context !== JSON.stringify([state.root.epoch, scenario])} onCancel={closeCompletion} />}
+    {completion && <CompletionDialog scenario={scenario} epoch={state.root.epoch ?? 'initial'} planId={completion.planId} stale={completion.context !== JSON.stringify([state.root.epoch, scenario])} onCancel={closeCompletion} onPost={(command) => {
+      const outcome = postCompletion(state.root, storage, command);
+      if ('completion' in outcome) { focusHistory.current = outcome.completion.planId; setCompletion(undefined); setState({ kind: 'ready', root: outcome.root, notice: 'Production completed. Physical stock and weekly assessment updated.' }); return undefined; }
+      return outcome.message;
+    }} />}
     {editor && <PlanEditor {...editor} onCancel={closeEditor} onSave={saveEdit} />}
     {receiptOpen && <ReceiptDialog scenario={scenario} epoch={state.root.epoch ?? 'initial'} onCancel={closeReceipt} onPost={(command) => {
       const outcome = postGoodsReceipt(state.root, storage, command);
@@ -237,20 +244,31 @@ function MaterialDetail({ material, explanation, onClose }: { material: Material
 }
 
 
-function CompletionDialog({ scenario, planId, stale, onCancel }: { scenario: Scenario; planId: string; stale: boolean; onCancel: () => void }): React.JSX.Element {
+function CompletionDialog({ scenario, epoch, planId, stale, onCancel, onPost }: { scenario: Scenario; epoch: string; planId: string; stale: boolean; onCancel: () => void; onPost: (command: CompletionCommand) => string | undefined }): React.JSX.Element {
   const [acknowledged, setAcknowledged] = useState(false);
+  const [postError, setPostError] = useState<string>();
+  const commandId = useRef(crypto.randomUUID());
+  const busy = useRef(false);
   const plan = scenario.plans.find((item) => item.id === planId);
   const result = previewCompletion({ selectedIsoWeek: scenario.isoWeek, planningDate: scenario.planningDate, plans: scenario.plans, materials: scenario.materials.map((material) => ({ ...material, bomUnit: material.unit })) }, planId);
   return <Dialog titleId="completion-title" onCancel={onCancel}>
     <h2 id="completion-title">Production completion preview</h2>
     <p>Demo Scenario: {scenario.name} · {scenario.isoWeek} · Revision {scenario.revision}</p>
     <p>Row {planId}: {plan?.product} · {plan?.productionDate} · {plan?.quantity} cups</p>
-    <p>This preview is temporary. No stock is deducted and production is not completed.</p>
+    <p>Review this preview before confirming. No stock is deducted until confirmation.</p>
     {stale ? <p role="alert">The context changed. Close and reopen the preview.</p> : <>
       {(result.errors.length > 0 || result.blocked) && <div role="alert"><p>Completion is blocked.</p><ul>{result.errors.map((error) => <li key={error}>{error}</li>)}{result.materials.flatMap((material) => [...material.errors.map((error) => <li key={error}>{error}</li>), ...(material.shortage ? [<li key={`${material.id}-shortage`}>{material.name}: physical shortage {material.shortage} {material.unit}.</li>] : [])])}</ul></div>}
       <h3>Physical stock and consumption</h3><ul>{result.materials.map((material) => <li key={material.id}><strong>{material.name}</strong>: Consumption {material.consumption === undefined ? 'unavailable' : `${material.consumption} ${material.unit}`}; physical stock {material.stock === undefined ? 'unavailable' : `${material.stock} ${material.unit}`}; projected stock {material.projected === undefined ? 'unavailable' : `${material.projected} ${material.unit}`}{material.shortage && `; physical shortage ${material.shortage} ${material.unit}`}.</li>)}</ul>
-      {!result.blocked && <section><h3>Allocation impact</h3>{!result.impactAvailable ? <p role="alert">Allocation impact is unavailable because relevant allocation facts are invalid or unknown.</p> : result.impacts.length ? <><p>Earlier allocations lose coverage:</p><ul>{result.impacts.map((impact) => <li key={`${impact.material}-${impact.rowId}`}>{impact.material}: {impact.product}, {impact.date} (row {impact.rowId}); previous allocation {impact.before} {impact.unit}, resulting allocation {impact.after} {impact.unit}, additional shortage {impact.additionalShortage} {impact.unit}.</li>)}</ul><button type="button" onClick={() => setAcknowledged(true)}>Acknowledge allocation impact and proceed with preview</button>{acknowledged && <p role="status">Allocation impact acknowledged for this preview only. No completion was posted.</p>}</> : <p>No other allocation loses coverage.</p>}</section>}
+      {!result.blocked && <section><h3>Allocation impact</h3>{!result.impactAvailable ? <p role="alert">Allocation impact is unavailable because relevant allocation facts are invalid or unknown.</p> : result.impacts.length ? <><p>Earlier allocations lose coverage:</p><ul>{result.impacts.map((impact) => <li key={`${impact.material}-${impact.rowId}`}>{impact.material}: {impact.product}, {impact.date} (row {impact.rowId}); previous allocation {impact.before} {impact.unit}, resulting allocation {impact.after} {impact.unit}, additional shortage {impact.additionalShortage} {impact.unit}.</li>)}</ul><button type="button" onClick={() => setAcknowledged(true)}>Acknowledge allocation impact and proceed with preview</button>{acknowledged && <p role="status">Allocation impact acknowledged. No completion was posted. Confirm separately to complete production.</p>}</> : <p>No other allocation loses coverage.</p>}</section>}
     </>}
+    {postError && <p role="alert">{postError}</p>}
+    {!stale && !result.blocked && result.impactAvailable && (result.impacts.length === 0 || acknowledged) && plan && <button type="button" onClick={() => {
+      if (busy.current) return;
+      busy.current = true;
+      const failure = onPost({ epoch, scenarioId: scenario.id, isoWeek: scenario.isoWeek, expectedScenarioRevision: scenario.revision, planId, commandId: commandId.current, product: plan.product, quantity: plan.quantity, productionDate: plan.productionDate, reviewed: result, conflictProceed: acknowledged });
+      setPostError(failure);
+      if (failure) busy.current = false;
+    }}>Confirm production completion</button>}
     <button type="button" data-initial-focus onClick={onCancel}>Close preview</button>
   </Dialog>;
 }

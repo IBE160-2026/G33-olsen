@@ -106,14 +106,72 @@ function validReceipts(root: Record<string, unknown>, epoch: string, scenarios: 
   }) && deliveries.every((delivery) => delivery.receiptId ? linkedDeliveries.get(delivery.receiptId) === delivery.id : Boolean(delivery.orderSentDate && delivery.confirmedDeliveryDate));
 }
 
+function validCompletions(root: Record<string, unknown>, epoch: string, scenarios: DemoRoot['scenarios']): boolean {
+  if (!('completions' in root) && !('legacyCompletedRows' in root)) return true;
+  const records = root.completions, legacy = root.legacyCompletedRows;
+  if (!Array.isArray(records) || !Array.isArray(legacy)) return false;
+  const commands = new Set<string>(), rows = new Set<string>(), revisions = new Set<string>();
+  const edits = (root.planEdits ?? []) as NonNullable<DemoRoot['planEdits']>;
+  const receipts = (root.goodsReceipts ?? []) as NonNullable<DemoRoot['goodsReceipts']>;
+  const validRecords = records.every((value: unknown) => {
+    if (!isRecord(value) || !hasOnlyKeys(value, ['commandId', 'scenarioId', 'epoch', 'isoWeek', 'expectedRevision', 'committedRevision', 'planId', 'product', 'quantity', 'productionDate', 'reviewed', 'conflictProceed', 'materialSnapshot', 'impactRows'])
+      || !isIdentity(value.commandId) || value.commandId !== value.commandId.trim() || !isScenarioId(value.scenarioId) || value.epoch !== epoch || !isIsoWeek(value.isoWeek)
+      || !isRevision(value.expectedRevision) || value.committedRevision !== value.expectedRevision + 1 || value.committedRevision > scenarios[value.scenarioId].revision
+      || !isIdentity(value.planId) || !isIdentity(value.product) || !isDateOnly(value.productionDate) || !isInIsoWeek(value.productionDate, value.isoWeek)
+      || typeof value.quantity !== 'string' || typeof value.conflictProceed !== 'boolean' || !Array.isArray(value.materialSnapshot) || !Array.isArray(value.impactRows) || !isRecord(value.reviewed)
+      || !hasOnlyKeys(value.reviewed, ['errors', 'materials', 'impacts', 'impactAvailable', 'blocked']) || value.reviewed.blocked !== false || value.reviewed.impactAvailable !== true
+      || !Array.isArray(value.reviewed.errors) || value.reviewed.errors.length !== 0 || !Array.isArray(value.reviewed.materials) || !value.reviewed.materials.length || !Array.isArray(value.reviewed.impacts)
+      || (value.reviewed.impacts.length > 0 && !value.conflictProceed)) return false;
+    const quantity = productionQuantity(value.quantity);
+    if (!('quantity' in quantity) || quantity.quantity !== value.quantity) return false;
+    const scenario = scenarios[value.scenarioId];
+    const matching = scenario.plans.filter((p) => p.id === value.planId);
+    if (matching.length !== 1 || matching[0].status !== 'completed' || matching[0].product !== value.product || matching[0].quantity !== value.quantity || matching[0].productionDate !== value.productionDate) return false;
+    const rowKey = `${value.scenarioId}/${value.planId}`, revKey = `${value.scenarioId}/${value.committedRevision}`;
+    if (commands.has(value.commandId) || rows.has(rowKey) || revisions.has(revKey) || edits.some((e) => e.receipt.commandId === value.commandId || (e.receipt.scenarioId === value.scenarioId && e.receipt.committedRevision === value.committedRevision)) || receipts.some((r) => r.commandId === value.commandId || (r.scenarioId === value.scenarioId && r.committedRevision === value.committedRevision))) return false;
+    const snapshots = value.materialSnapshot;
+    const impactRows = value.impactRows;
+    if (snapshots.length !== scenario.materials.length || !snapshots.every((m: unknown) => isRecord(m) && hasOnlyKeys(m, ['id', 'name', 'unit', 'bomQuantity']) && isIdentity(m.id) && isIdentity(m.name) && ['kg', 'cup', 'seal', 'lid'].includes(m.unit as string) && typeof m.bomQuantity === 'string' && Boolean(parseDecimal(m.bomQuantity) && parseDecimal(m.bomQuantity)!.gt(0) && parseDecimal(m.bomQuantity)!.lte(1000000) && formatDecimal(parseDecimal(m.bomQuantity)!) === m.bomQuantity)) || new Set(snapshots.map((m) => m.id)).size !== snapshots.length) return false;
+    if (!impactRows.every((r: unknown) => isRecord(r) && hasOnlyKeys(r, ['id', 'product', 'productionDate']) && isIdentity(r.id) && isIdentity(r.product) && isDateOnly(r.productionDate) && isInIsoWeek(r.productionDate, value.isoWeek as string) && r.id !== value.planId && scenario.plans.some((p) => p.id === r.id)) || new Set(impactRows.map((r) => r.id)).size !== impactRows.length) return false;
+    const ids = new Set<string>();
+    if (!value.reviewed.materials.every((m: unknown) => {
+      if (!isRecord(m) || !hasOnlyKeys(m, ['id', 'name', 'unit', 'consumption', 'stock', 'projected', 'errors']) || !isIdentity(m.id) || !isIdentity(m.name) || !['kg', 'cup', 'seal', 'lid'].includes(m.unit as string) || !Array.isArray(m.errors) || m.errors.length || ids.has(m.id)) return false;
+      const material = scenario.materials.find((item) => item.id === m.id);
+      const snapshot = snapshots.find((item) => item.id === m.id);
+      if (!material || !snapshot || snapshot.name !== m.name || snapshot.unit !== m.unit || typeof m.consumption !== 'string' || typeof m.stock !== 'string' || typeof m.projected !== 'string') return false;
+      const consumption = parseDecimal(m.consumption), stock = parseDecimal(m.stock), projected = parseDecimal(m.projected);
+      if (!consumption || !stock || !projected || !consumption.eq(parseDecimal(snapshot.bomQuantity)!.mul(value.quantity as string)) || consumption.lte(0) || stock.gt(MAX_MATERIAL_QUANTITY) || projected.lt(0) || !stock.minus(consumption).eq(projected) || formatDecimal(consumption) !== m.consumption || formatDecimal(stock) !== m.stock || formatDecimal(projected) !== m.projected) return false;
+      ids.add(m.id); return true;
+    }) || ids.size !== scenario.materials.length) return false;
+    if (!value.reviewed.impacts.every((impact: unknown) => {
+      if (!isRecord(impact) || !hasOnlyKeys(impact, ['material', 'unit', 'rowId', 'product', 'date', 'before', 'after', 'additionalShortage']) || !isIdentity(impact.material) || !isIdentity(impact.unit) || !isIdentity(impact.rowId) || !isIdentity(impact.product) || !isDateOnly(impact.date) || typeof impact.before !== 'string' || typeof impact.after !== 'string' || typeof impact.additionalShortage !== 'string') return false;
+      const row = impactRows.find((r) => r.id === impact.rowId);
+      const material = snapshots.find((m) => m.name === impact.material && m.unit === impact.unit);
+      const before = parseDecimal(impact.before), after = parseDecimal(impact.after), shortage = parseDecimal(impact.additionalShortage);
+      return Boolean(row && row.product === impact.product && row.productionDate === impact.date && material && before && after && shortage && before.gte(0) && after.gte(0) && before.lte(MAX_MATERIAL_QUANTITY) && after.lte(MAX_MATERIAL_QUANTITY) && shortage.gt(0) && before.minus(after).eq(shortage) && formatDecimal(before) === impact.before && formatDecimal(after) === impact.after && formatDecimal(shortage) === impact.additionalShortage);
+    }) || impactRows.some((row) => !value.reviewed || !(value.reviewed as { impacts: { rowId: string }[] }).impacts.some((impact) => impact.rowId === row.id))) return false;
+    commands.add(value.commandId); rows.add(rowKey); revisions.add(revKey); return true;
+  });
+  if (!validRecords) return false;
+  const legacyRows = new Set<string>();
+  if (!legacy.every((entry: unknown) => {
+    if (!isRecord(entry) || !hasOnlyKeys(entry, ['scenarioId', 'planId']) || !isScenarioId(entry.scenarioId) || !isIdentity(entry.planId)) return false;
+    const key = `${entry.scenarioId}/${entry.planId}`;
+    if (legacyRows.has(key) || rows.has(key) || !scenarios[entry.scenarioId].plans.some((p) => p.id === entry.planId && p.status === 'completed')) return false;
+    legacyRows.add(key); return true;
+  })) return false;
+  return scenarioIds.every((id) => scenarios[id].plans.every((p) => p.status !== 'completed' || rows.has(`${id}/${p.id}`) || legacyRows.has(`${id}/${p.id}`)));
+}
+
 export const isDemoRoot = (value: unknown): value is DemoRoot => {
-  if (!isRecord(value) || !hasOnlyKeys(value, ['version', 'activeScenarioId', 'scenarios', 'deliveryRecords', 'epoch', 'planEdits', 'goodsReceipts'])) return false;
+  if (!isRecord(value) || !hasOnlyKeys(value, ['version', 'activeScenarioId', 'scenarios', 'deliveryRecords', 'epoch', 'planEdits', 'goodsReceipts', 'completions', 'legacyCompletedRows'])) return false;
   if (value.version !== 1 || !isScenarioId(value.activeScenarioId) || !validScenarios(value.scenarios)) return false;
   const epoch = 'epoch' in value ? value.epoch : INITIAL_EPOCH;
   if (!isIdentity(epoch)) return false;
   return Array.isArray(value.deliveryRecords) && value.deliveryRecords.every(isDeliveryRecord)
     && (!('planEdits' in value) || validEditHistory(value.planEdits, epoch, value.scenarios))
-    && validReceipts(value, epoch, value.scenarios);
+    && validReceipts(value, epoch, value.scenarios)
+    && validCompletions(value, epoch, value.scenarios);
 };
 
 export const createLocalStorage = (storage: Storage): StoragePort => ({

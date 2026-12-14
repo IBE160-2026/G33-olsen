@@ -74,4 +74,28 @@ export interface DemoRoot {
   epoch?: string;
   planEdits?: PlanEditRecord[];
   goodsReceipts?: GoodsReceiptRecord[];
+  completions?: CompletionRecord[];
+  legacyCompletedRows?: { scenarioId: ScenarioId; planId: string }[];
+}
+
+export interface CompletionRecord {
+  commandId: string;
+  scenarioId: ScenarioId;
+  epoch: string;
+  isoWeek: string;
+  expectedRevision: number;
+  committedRevision: number;
+  planId: string;
+  product: string;
+  quantity: string;
+  productionDate: string;
+  reviewed: import("../mrp/completion-preview").CompletionPreview;
+  conflictProceed: boolean;
+  materialSnapshot: {
+    id: string;
+    name: string;
+    unit: Unit;
+    bomQuantity: string;
+  }[];
+  impactRows: { id: string; product: string; productionDate: string }[];
 }

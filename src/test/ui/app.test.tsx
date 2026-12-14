@@ -361,3 +361,24 @@ describe('completion preview', () => {
   });
 
 });
+
+it('keeps completion preview and stock on save failure, retries with the same command, and focuses history', async () => {
+  const user = userEvent.setup();
+  const root = createBaseline();
+  root.scenarios[root.activeScenarioId].materials.forEach((material) => { material.inventory = '10000'; });
+  const storage: StoragePort = { load: () => ({ kind: 'valid', root }), save: vi.fn<StoragePort['save']>().mockReturnValueOnce({ ok: false, reason: 'Storage full.' }).mockReturnValue({ ok: true }) };
+  render(<App storage={storage} />);
+  await user.click(screen.getByRole('button', { name: /Preview completion for/ }));
+  const dialog = within(screen.getByRole('dialog', { name: 'Production completion preview' }));
+  const confirm = dialog.getByRole('button', { name: 'Confirm production completion' });
+  await user.click(confirm);
+  expect(dialog.getByRole('alert')).toHaveTextContent('Storage full.');
+  expect(screen.getByRole('row', { name: /Outstanding/ })).toBeInTheDocument();
+  expect(root.scenarios[root.activeScenarioId].materials[0]!.inventory).toBe('10000');
+  await user.click(confirm);
+  expect(screen.queryByRole('dialog')).toBeNull();
+  const history = screen.getByText('Consumption history');
+  expect(history).toHaveFocus();
+  const calls = vi.mocked(storage.save).mock.calls;
+  expect(calls[0]![0].completions![0]!.commandId).toBe(calls[1]![0].completions![0]!.commandId);
+});

@@ -49,7 +49,7 @@ development_status:
   2-1-validate-and-preview-a-goods-receipt: done
   2-2-post-one-linked-goods-receipt-exactly-once: done
   2-3-preview-production-completion-and-allocation-impact: review
-  2-4-confirm-production-and-retain-completed-history: backlog
+  2-4-confirm-production-and-retain-completed-history: review
   epic-2-retrospective: optional
 
   epic-3: backlog

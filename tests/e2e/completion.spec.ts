@@ -56,3 +56,23 @@ test('conflict acknowledgement is temporary across keyboard close, scenario swit
   expect(restored.goodsReceipts).toEqual(original.goodsReceipts);
   expect(restored.deliveryRecords).toEqual(original.deliveryRecords);
 });
+
+test('confirms completion and retains read-only consumption history after reload', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => {
+    const root = JSON.parse(localStorage.getItem('prosjektmelk.demo.v1')!);
+    const scenario = root.scenarios[root.activeScenarioId];
+    scenario.materials.forEach((material: { inventory: string }) => { material.inventory = '10000'; });
+    localStorage.setItem('prosjektmelk.demo.v1', JSON.stringify(root));
+  });
+  await page.reload();
+  await page.getByRole('button', { name: /Preview completion for/ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Production completion preview' });
+  await dialog.getByRole('button', { name: 'Confirm production completion' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Production completed' })).toBeVisible();
+  await page.reload();
+  const row = page.getByRole('row').filter({ hasText: 'Completed' });
+  await expect(row.getByRole('button', { name: /Edit plan/ })).toHaveCount(0);
+  await row.getByText('Consumption history').click();
+  await expect(row.getByText(/Blueberry puree:/)).toBeVisible();
+});

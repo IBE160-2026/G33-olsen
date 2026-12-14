@@ -58,7 +58,7 @@ function prepareEdit(root: DemoRoot, command: PlanEditCommand): EditOutcome {
   }
 
   const history = root.planEdits ?? [];
-  if ((root.goodsReceipts ?? []).some((item) => item.commandId === command.commandId)) return { kind: 'id-conflict' };
+  if ((root.goodsReceipts ?? []).some((item) => item.commandId === command.commandId) || (root.completions ?? []).some((item) => item.commandId === command.commandId)) return { kind: 'id-conflict' };
   const previous = history.find(({ receipt }) => receipt.commandId === command.commandId);
   if (previous) {
     const parsed = productionQuantity(command.quantity);
@@ -130,7 +130,7 @@ export function postGoodsReceipt(root: DemoRoot, storage: StoragePort, command: 
   const records = root.goodsReceipts ?? [];
   const existing = records.find((item) => item.input.receiptId === input.receiptId);
   const commandMatch = records.find((item) => item.commandId === command.commandId);
-  if ((root.planEdits ?? []).some((item) => item.receipt.commandId === command.commandId)) return reject('Cannot post receipt: command ID already exists.');
+  if ((root.planEdits ?? []).some((item) => item.receipt.commandId === command.commandId) || (root.completions ?? []).some((item) => item.commandId === command.commandId)) return reject('Cannot post receipt: command ID already exists.');
   const equal = (item: GoodsReceiptRecord) => item.scenarioId === command.scenarioId && JSON.stringify(item.input) === JSON.stringify(input);
   if (existing && !equal(existing)) return reject(receiptConflict);
   if (commandMatch && (!equal(commandMatch) || commandMatch.deliveryId !== command.deliveryId || commandMatch.expectedRevision !== command.expectedRevision)) return reject('Cannot post receipt: command ID already exists with different content.');
@@ -148,4 +148,42 @@ export function postGoodsReceipt(root: DemoRoot, storage: StoragePort, command: 
   const next: DemoRoot = { ...root, scenarios: { ...root.scenarios, [scenario.id]: { ...scenario, revision: receipt.committedRevision, materials: scenario.materials.map((item) => item.id === input.materialId ? { ...item, inventory: result.preview!.projected } : item) } }, goodsReceipts: [...records, receipt], deliveryRecords: [...root.deliveryRecords, { id: command.deliveryId, receiptId: input.receiptId, supplier: input.supplier, material: result.preview.material, orderSentDate: input.orderDate, confirmedDeliveryDate: input.confirmedDate, actualReceiptDate: input.receiptDate }] };
   const saved = storage.save(next);
   return saved.ok ? { kind: 'committed', root: next, receipt } : { kind: 'save-failed', message: saved.reason };
+}
+
+
+import { previewCompletion, type CompletionPreview } from '../domain/mrp/completion-preview';
+import type { CompletionRecord } from '../domain/types/demo';
+
+export interface CompletionCommand extends EditContext {
+  commandId: string;
+  product: string;
+  quantity: string;
+  productionDate: string;
+  reviewed: CompletionPreview;
+  conflictProceed: boolean;
+}
+export type CompletionOutcome =
+  | { kind: 'committed' | 'replayed'; root: DemoRoot; completion: CompletionRecord }
+  | { kind: 'rejected' | 'save-failed'; message: string };
+
+export function postCompletion(root: DemoRoot, storage: StoragePort, command: CompletionCommand): CompletionOutcome {
+  const reject = (message: string): CompletionOutcome => ({ kind: 'rejected', message });
+  if (!command || typeof command.commandId !== 'string' || !command.commandId.trim() || command.commandId !== command.commandId.trim()) return reject('Invalid completion command.');
+  if (command.epoch !== (root.epoch ?? INITIAL_EPOCH) || command.scenarioId !== root.activeScenarioId || command.isoWeek !== root.scenarios[root.activeScenarioId].isoWeek) return reject('The scenario or reset context changed. Open a new preview.');
+  const records = root.completions ?? [];
+  if ((root.planEdits ?? []).some((item) => item.receipt.commandId === command.commandId) || (root.goodsReceipts ?? []).some((item) => item.commandId === command.commandId)) return reject('This command ID is already in use.');
+  const previous = records.find((item) => item.commandId === command.commandId);
+  const facts = (item: CompletionCommand | CompletionRecord) => JSON.stringify([item.epoch, item.scenarioId, item.isoWeek, 'expectedScenarioRevision' in item ? item.expectedScenarioRevision : item.expectedRevision, item.planId, item.product, item.quantity, item.productionDate, item.reviewed, item.conflictProceed]);
+  if (previous) return facts(previous) === facts(command) ? { kind: 'replayed', root, completion: previous } : reject('This command ID is already in use with different facts.');
+  if (records.some((item) => item.scenarioId === command.scenarioId && item.planId === command.planId)) return reject('This production row is already completed.');
+  const scenario = root.scenarios[command.scenarioId];
+  if (!Number.isSafeInteger(scenario.revision) || scenario.revision < 0 || scenario.revision >= Number.MAX_SAFE_INTEGER || command.expectedScenarioRevision !== scenario.revision) return reject('The scenario changed. Open a new preview.');
+  const plan = scenario.plans.find((item) => item.id === command.planId);
+  if (!plan || plan.product !== command.product || plan.quantity !== command.quantity || plan.productionDate !== command.productionDate) return reject('Production facts changed. Open a new preview.');
+  const reviewed = previewCompletion({ selectedIsoWeek: scenario.isoWeek, planningDate: scenario.planningDate, plans: scenario.plans, materials: scenario.materials.map((material) => ({ ...material, bomUnit: material.unit })) }, plan.id);
+  if (reviewed.blocked || !reviewed.impactAvailable || JSON.stringify(reviewed) !== JSON.stringify(command.reviewed) || typeof command.conflictProceed !== 'boolean' || (reviewed.impacts.length > 0 && !command.conflictProceed)) return reject('The preview is invalid or changed. Open a new preview and review all stock and allocation facts.');
+  const completion: CompletionRecord = { commandId: command.commandId, scenarioId: scenario.id, epoch: command.epoch, isoWeek: command.isoWeek, expectedRevision: scenario.revision, committedRevision: scenario.revision + 1, planId: plan.id, product: plan.product, quantity: plan.quantity, productionDate: plan.productionDate, reviewed, conflictProceed: command.conflictProceed, materialSnapshot: scenario.materials.map((m) => ({ id: m.id, name: m.name, unit: m.unit, bomQuantity: formatDecimal(parseDecimal(m.bomQuantity)!) })), impactRows: scenario.plans.filter((p) => reviewed.impacts.some((impact) => impact.rowId === p.id)).map((p) => ({ id: p.id, product: p.product, productionDate: p.productionDate })) };
+  const next: DemoRoot = { ...root, scenarios: { ...root.scenarios, [scenario.id]: { ...scenario, revision: completion.committedRevision, plans: scenario.plans.map((p) => p.id === plan.id ? { ...p, status: 'completed' } : p), materials: scenario.materials.map((m) => ({ ...m, inventory: reviewed.materials.find((item) => item.id === m.id)!.projected! })) } }, completions: [...records, completion], legacyCompletedRows: root.legacyCompletedRows ?? scenarioIds.flatMap((id) => root.scenarios[id].plans.filter((p) => p.status === 'completed').map((p) => ({ scenarioId: id, planId: p.id }))) };
+  const saved = storage.save(next);
+  return saved.ok ? { kind: 'committed', root: next, completion } : { kind: 'save-failed', message: saved.reason };
 }

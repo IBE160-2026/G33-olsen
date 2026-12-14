@@ -1,5 +1,9 @@
 # Deferred Work
 
+- source_spec: `.docs/implementation-artifacts/spec-2-4-confirm-production-and-retain-completed-history.md`
+  summary: Consider a complete physical-stock movement ledger to reconcile historical projected balances with current stock.
+  evidence: Later receipts and other valid changes can alter stock after a completion; verifying current stock against historical projections requires complete ordered movement provenance, which this increment does not reconstruct.
+
 - source_spec: `.docs/implementation-artifacts/spec-2-3-preview-production-completion-and-allocation-impact.md`
   summary: Consider cross-tab synchronization and stale-preview detection if the single-instance demo is extended to multiple tabs.
   evidence: Existing state is held in memory per tab and no storage-event synchronization or cross-tab locking is implemented; Story 2.3 is a non-mutating preview and must not imply otherwise.
