@@ -1,0 +1,8 @@
+# Story 3.1 verification evidence
+
+- FR-14/15/16/18: pure classification and pair-specific descriptive summaries cover seeded suppliers, excluded records, partial statistics, promise and fixed-lead-time rules. Material detail reads the shared delivery records and does not write to storage.
+- NFR-1/5/8: date-only UTC calendar arithmetic, exact decimal half-up rounding, keyboard-accessible existing detail dialog and mobile browser coverage; history is distinct from the current assessment.
+- DAR-1/2: seeded and posted records remain descriptive, and inspection cannot change stock, supplier, MRP quantities or deadline. Existing receipt, scenario and reset behavior continues to manage the shared records.
+- Verification: domain tests cover seed results, precedence, malformed and contradictory dates, early/equal promises, leap day, partial statistics and rounding. Browser tests cover mobile access, unchanged recommendation/deadline and persisted state, unknown-order exclusion, complete posted delivery statistics shared across scenarios, isolated physical stock, reset, whitespace matching and desktop wrapping of long IDs. Existing receipt, reset, keyboard, responsive and zoom browser tests also pass.
+- Limits: alternative supplier comparison and supplier risk are deferred to Stories 3.3 and 3.2. The unavailable-lead-time display uses a controlled UI fixture because persisted scenario validation rejects invalid fixed lead times.
+- Final verification: 137 unit/integration tests, 18 browser tests, build, lint, scoped format check and diff check passed. A test-mock typing error was corrected before the passing build.

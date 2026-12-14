@@ -5,7 +5,8 @@ import { captureEditContext, initialize, resetDemoData, selectScenario, postGood
 import { calculateWeeklyAssessment, explainWeeklyMaterial } from '../../application/weekly-assessment';
 import { previewCompletion } from '../../domain/mrp/completion-preview';
 import { previewReceipt, type ReceiptInput, type ReceiptField } from '../../domain/mrp/receipt-preview';
-import type { Scenario } from '../../domain/types/demo';
+import type { DeliveryRecord, Scenario } from '../../domain/types/demo';
+import { summarizeDeliveryHistory } from '../../domain/supplier-history/summary';
 import type { MaterialAssessment } from '../../domain/mrp/types';
 import { scenarioIds, type ProductionPlan } from '../../domain/types/demo';
 import type { StoragePort } from '../../ports/storage';
@@ -125,11 +126,11 @@ export function App({ storage = browserStorage }: { storage?: StoragePort } = {}
           <WeeklyAssessment materials={assessment.materials} scenarioName={scenario.name} selectedId={selectedMaterial} onSelect={selectMaterial} />
           <section id="stock-movements"><h2>Stock Movements</h2>{receipts.length === 0 ? <p>No receipt records for this scenario yet.</p> : <ul>{receipts.map((receipt) => <li key={receipt.input.receiptId}>{receipt.input.receiptId} — {scenario.materials.find((material) => material.id === receipt.input.materialId)?.name ?? receipt.input.materialId}: {receipt.accepted} {receipt.input.unit} accepted on {receipt.input.receiptDate}</li>)}</ul>}<button ref={receiptButton} type="button" aria-haspopup="dialog" onClick={() => { setSelectedMaterial(undefined); setReceiptOpen(true); }}>Record goods receipt</button></section><section className="settings"><h2>Demo settings</h2><button ref={resetButton} onClick={() => setConfirming(true)}>Reset demo data</button></section>
         </section>
-        {!narrow && <aside className="detail-pane" aria-label="Material detail">{selected ? <MaterialDetail material={selected} explanation={explainWeeklyMaterial(scenario, selected)} onClose={closeMaterial} /> : <p>Select a material to inspect its calculation basis.</p>}</aside>}
+        {!narrow && <aside className="detail-pane" aria-label="Material detail">{selected ? <MaterialDetail material={selected} records={state.root.deliveryRecords} explanation={explainWeeklyMaterial(scenario, selected)} onClose={closeMaterial} /> : <p>Select a material to inspect its calculation basis.</p>}</aside>}
       </section>
     </div>
     <p role="status" aria-live="polite">{state.notice}{selected ? ` Material detail updated for ${selected.material}.` : ""}</p>
-    {selected && narrow && !confirming && !editor && <Dialog titleId="detail-title" onCancel={closeMaterial}><MaterialDetail material={selected} explanation={explainWeeklyMaterial(scenario, selected)} onClose={closeMaterial} /></Dialog>}
+    {selected && narrow && !confirming && !editor && <Dialog titleId="detail-title" onCancel={closeMaterial}><MaterialDetail material={selected} records={state.root.deliveryRecords} explanation={explainWeeklyMaterial(scenario, selected)} onClose={closeMaterial} /></Dialog>}
     {confirming && <ResetDialog onCancel={closeDialog} onConfirm={reset} />}
     {completion && <CompletionDialog scenario={scenario} epoch={state.root.epoch ?? 'initial'} planId={completion.planId} stale={completion.context !== JSON.stringify([state.root.epoch, scenario])} onCancel={closeCompletion} onPost={(command) => {
       const outcome = postCompletion(state.root, storage, command);
@@ -221,8 +222,9 @@ function ActionList({ materials, selectedId, onSelect }: { materials: MaterialAs
   })}</section>;
 }
 
-function MaterialDetail({ material, explanation, onClose }: { material: MaterialAssessment; explanation: ReturnType<typeof explainWeeklyMaterial>; onClose: () => void }): React.JSX.Element {
+function MaterialDetail({ material, records, explanation, onClose }: { material: MaterialAssessment; records: DeliveryRecord[]; explanation: ReturnType<typeof explainWeeklyMaterial>; onClose: () => void }): React.JSX.Element {
   const quantity = (value?: string) => value === undefined ? 'Unavailable' : `${value} ${material.unit}`;
+  const history = material.supplier ? summarizeDeliveryHistory(records, material.supplier, material.material, material.leadTimeDays) : undefined;
   return <div className="material-detail"><h2 id="detail-title">Material detail: {material.material}</h2><button data-initial-focus onClick={onClose}>Close detail</button>
     <p><span aria-hidden="true">● </span>{stateLabel(material)}</p>
     <section className="standard-explanation" aria-label="Standard explanation" aria-live="polite" aria-atomic="true"><h3>Standard explanation</h3>{explanation.sentences.map((sentence, index) => <p key={index}>{sentence}</p>)}{explanation.options.length > 0 && <><h4>Buyer options</h4><ol>{explanation.options.map((option) => <li key={option}>{option}</li>)}</ol></>}</section>
@@ -233,6 +235,17 @@ function MaterialDetail({ material, explanation, onClose }: { material: Material
       <div><dt>Recommended Order Quantity</dt><dd>{material.recommendedOrderQuantity ? quantity(material.recommendedOrderQuantity) : material.urgency === 'calculation-blocked' ? 'Calculation blocked' : 'No purchase recommendation'}</dd></div>
       <div><dt>Latest Safe Order Date</dt><dd>{material.latestSafeOrderDate ?? (material.urgency === 'no-shortage' ? 'Not applicable' : 'Unavailable')}</dd></div>
     </dl>
+    <section className="supplier-history" aria-labelledby="history-title"><h3 id="history-title">Supplier delivery history</h3>
+      <p>Historical evidence for {material.supplier ?? 'unavailable supplier'} and {material.material}; separate from current stock and deadlines.</p>
+      {!history || history.validCount === 0 ? <p>No valid delivery history</p> : <dl>
+        <div><dt>Valid deliveries</dt><dd>{history.validCount}</dd></div>
+        <div><dt>Average actual lead time</dt><dd>{history.averageLeadTime} calendar days</dd></div>
+        <div><dt>Late deliveries</dt><dd>{history.lateCount ?? 'Unavailable'}</dd></div>
+        <div><dt>Greatest delay</dt><dd>{history.greatestDelay === undefined ? 'Unavailable' : `${history.greatestDelay} calendar days`}</dd></div>
+      </dl>}
+      {history?.diagnostic && <p>{history.diagnostic}</p>}
+      {history && history.classified.length > 0 && <><h4>Delivery records</h4><ul>{history.classified.map(({ record, status }) => <li key={record.id}><strong>{record.id}</strong> — {status}<br />Order Sent Date: {record.orderSentDate || 'Unknown'}; Confirmed Delivery Date: {record.confirmedDeliveryDate || 'Not supplied'}; Actual Receipt Date: {record.actualReceiptDate || 'Unknown'}</li>)}</ul></>}
+    </section>
     <h3>Sequential production rows</h3>{material.rows.map((row) => <section className="detail-row" key={row.planId}><h4>{row.product} · {row.productionDate}</h4><dl>
       <div><dt>Product</dt><dd>{row.product}</dd></div><div><dt>Production date</dt><dd>{row.productionDate}</dd></div>
       <div><dt>Planned quantity</dt><dd>{row.productionQuantity ? `${row.productionQuantity} cups` : 'Unavailable'}</dd></div>

@@ -382,3 +382,22 @@ it('keeps completion preview and stock on save failure, retries with the same co
   const calls = vi.mocked(storage.save).mock.calls;
   expect(calls[0]![0].completions![0]!.commandId).toBe(calls[1]![0].completions![0]!.commandId);
 });
+
+describe('supplier history details', () => {
+  it('shows retained count, mean and diagnostic when fixed lead time is unavailable', async () => {
+    const root = createBaseline();
+    const scenario = root.scenarios[root.activeScenarioId];
+    const lid = scenario.materials.find((item) => item.name === 'Yogurt lid')!;
+    lid.leadTimeDays = -1;
+    root.deliveryRecords[0]!.confirmedDeliveryDate = '';
+    const storage: StoragePort = { load: () => ({ kind: 'valid', root }), save: vi.fn<StoragePort['save']>(() => ({ ok: true })) };
+    render(<App storage={storage} />);
+    await userEvent.setup().click(screen.getByRole('button', { name: /Inspect Yogurt lid, production/ }));
+    const history = within(screen.getByRole('region', { name: 'Supplier delivery history' }));
+    expect(history.getByText('1', { selector: 'dd' })).toBeInTheDocument();
+    expect(history.getByText('6.0 calendar days')).toBeInTheDocument();
+    expect(history.getAllByText('Unavailable')).toHaveLength(2);
+    expect(history.getByText('Late-delivery statistics are unavailable: lead time is required for DairyPack AS and Yogurt lid when promised date is absent.')).toBeInTheDocument();
+    expect(storage.save).not.toHaveBeenCalled();
+  });
+});

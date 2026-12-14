@@ -290,3 +290,20 @@ for (const size of [{ width: 1280, height: 720 }, { width: 390, height: 844 }]) 
   await checkTextOverlap(page.locator('.shell'));
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 });
+
+test('supplier history is descriptive and inspectable on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.getByLabel('Demo Scenario').selectOption('scenario-delayed-delivery');
+  const before = await page.evaluate(() => JSON.stringify(localStorage));
+  const pane = await detail(page, 'Yogurt lid');
+  const history = pane.getByRole('region', { name: 'Supplier delivery history' });
+  await expect(history).toContainText('6.0 calendar days');
+  await expect(history).toContainText('delivery-dairypack-lid-1');
+  await expect(history).toContainText('Valid delivery record');
+  await expect(pane).toContainText('100 lid');
+  await expect(pane).toContainText('2026-11-07');
+  await expect(pane.getByRole('button', { name: 'Close detail' })).toBeFocused();
+  await closeDetail(pane);
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).toBe(before);
+});
