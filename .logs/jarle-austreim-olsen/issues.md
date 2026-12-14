@@ -1,19 +1,19 @@
 # Åpne punkter
 
-- [ ] 2026-12-14 [Story 1.7 – ren oppstart](991-2026-12-14-13-35-58-story-1-7-ren-oppstart.md) — Gjennomfør menneskelig gjennomgang av dokumentasjon og evidens før historien settes til ferdig.
+- [x] 2026-12-14 [Story 1.7 – ren oppstart](991-2026-12-14-13-35-58-story-1-7-ren-oppstart.md) — Gjennomfør menneskelig gjennomgang av dokumentasjon og evidens før historien settes til ferdig. (godkjent samlet 2026-12-14)
 - [ ] 2026-12-14 [Story 1.7 – ren oppstart](991-2026-12-14-13-35-58-story-1-7-ren-oppstart.md) — Vurder senere om formateringskontrollen skal utvides fra dagens dokumenterte utvalg til hele kodebasen.
 
 - [x] 2026-12-13 [Story 1.6 – nettlesertest](992-2026-12-13-story-1-6-nettlesertest.md) — Godkjenn spesifikasjonen før implementering. (løst 2026-12-14)
-- [ ] 2026-12-14 [Story 1.6 – nettlesertest](992-2026-12-13-story-1-6-nettlesertest.md) — Gjennomfør menneskelig gjennomgang før historien settes til ferdig.
+- [x] 2026-12-14 [Story 1.6 – nettlesertest](992-2026-12-13-story-1-6-nettlesertest.md) — Gjennomfør menneskelig gjennomgang før historien settes til ferdig. (godkjent samlet 2026-12-14)
 
 - [x] 2026-12-13 [Story 1.5 – forklaring og valg](993-2026-12-13-story-1-5-forklaring.md) — Godkjenn spesifikasjonen før implementering. (løst 2026-12-13)
-- [ ] 2026-12-13 [Story 1.5 – forklaring og valg](993-2026-12-13-story-1-5-forklaring.md) — Gjennomfør menneskelig gjennomgang av Story 1.5.
+- [x] 2026-12-13 [Story 1.5 – forklaring og valg](993-2026-12-13-story-1-5-forklaring.md) — Gjennomfør menneskelig gjennomgang av Story 1.5. (godkjent samlet 2026-12-14)
 - [x] 2026-12-13 [Story 1.5 – forklaring og valg](993-2026-12-13-story-1-5-forklaring.md) — Samordne MRP-R3 ved ugyldig produksjonsdato og avklar diagnostikk for frister utenfor støttet datointervall. (løst 2026-12-14)
 
 - [x] 2026-12-13 [Story 1.4 – planlegging av beregningsgrunnlag](994-2026-12-13-story-1-4-planlegging.md) — Avklar tidshorisonten for «Order soon» i handlingslisten. (løst 2026-12-13: sju kalenderdager)
-- [ ] 2026-12-13 [Story 1.4 – beregningsgrunnlag](994-2026-12-13-story-1-4-planlegging.md) — Gjennomfør menneskelig gjennomgang. Faktisk nettleserzoom på 200 % er kontrollert automatisk i Story 1.6.
+- [x] 2026-12-13 [Story 1.4 – beregningsgrunnlag](994-2026-12-13-story-1-4-planlegging.md) — Gjennomfør menneskelig gjennomgang. Faktisk nettleserzoom på 200 % er kontrollert automatisk i Story 1.6. (godkjent samlet 2026-12-14)
 
-- [ ] 2026-12-13 [Story 1.3 – rediger produksjonsplan](995-2026-12-13-17-01-00-story-1-3-produksjonsplan.md) — Gjennomfør menneskelig gjennomgang av Story 1.3 før den settes til ferdig.
+- [x] 2026-12-13 [Story 1.3 – rediger produksjonsplan](995-2026-12-13-17-01-00-story-1-3-produksjonsplan.md) — Gjennomfør menneskelig gjennomgang av Story 1.3 før den settes til ferdig. (godkjent samlet 2026-12-14)
 
 - [x] 2026-12-12 [Story 1.2 – transparent ukentlig materialvurdering](996-2026-12-12-19-35-story-1-2-materialvurdering.md) — Gjennomfør menneskelig gjennomgang før historien flyttes fra `review` til `done`. (løst 2026-12-13)
 
