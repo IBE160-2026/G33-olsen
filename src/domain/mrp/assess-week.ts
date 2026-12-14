@@ -37,7 +37,7 @@ const materialDiagnostics = (material: AssessmentMaterial): AssessmentDiagnostic
   return diagnostics;
 };
 
-const deadlineFacts = (material: AssessmentMaterial, productionDate: string, planningDate: string | undefined): { deadline?: string; urgency: Urgency; diagnostics: AssessmentDiagnostic[] } => {
+const deadlineFacts = (material: AssessmentMaterial, productionDate: string, planningDate: string | undefined, rowId: string): { deadline?: string; urgency: Urgency; diagnostics: AssessmentDiagnostic[] } => {
   const diagnostics: AssessmentDiagnostic[] = [];
   const supplier = material.supplier?.trim();
   const leadValid = Number.isInteger(material.leadTimeDays) && material.leadTimeDays !== undefined && material.leadTimeDays >= 0;
@@ -46,6 +46,7 @@ const deadlineFacts = (material: AssessmentMaterial, productionDate: string, pla
   if (!supplier) diagnostics.push(diagnostic(material, 'supplier-missing', 9, `Cannot prepare a purchase option: a supplier is required for ${material.name}.`));
   if (!supplier || !leadValid) return { urgency: 'deadline-unavailable', diagnostics };
   const deadline = subtractCalendarDays(productionDate, material.leadTimeDays!);
+  if (!deadline) diagnostics.push(diagnostic(material, 'deadline-out-of-range', 7.5, `Quantity can be calculated, but deadline is unavailable: calculated date is outside the supported range for ${material.name}.`, rowId));
   if (!deadline || !parseDateOnly(planningDate)) return { deadline, urgency: 'deadline-unavailable', diagnostics };
   const difference = calendarDayDifference(planningDate!, deadline)!;
   if (difference === 0) return { deadline, urgency: 'order-today', diagnostics };
@@ -94,7 +95,7 @@ export const assessWeek = (input: AssessmentInput): WeeklyAssessment => {
       const net = Decimal.max(gross.minus(available), 0);
       allocated = allocated.plus(covered);
       if (net.gt(0)) {
-        const deadline = deadlineFacts(material, plan.productionDate, input.planningDate);
+        const deadline = deadlineFacts(material, plan.productionDate, input.planningDate, plan.id);
         rowDiagnostics.push(...deadline.diagnostics);
         if (deadline.deadline) deadlineCandidates.push(deadline.deadline);
         else deadlineUnavailable = true;

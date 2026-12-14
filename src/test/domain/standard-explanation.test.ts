@@ -81,4 +81,77 @@ describe('standard explanation', () => {
     const input = sequentialFixture(); input.materials[0]!.leadTimeDays = -1; input.planningDate = 'bad';
     expect(assessWeek(input).materials[0]!.diagnosticDetails.map((d) => d.code)).toEqual(['lead-time-invalid', 'planning-date-invalid']);
   });
+  it('explains each out-of-range row and retains quantities alongside a Planning Date error', () => {
+    const input = sequentialFixture();
+    input.selectedIsoWeek = '0001-W01'; input.planningDate = 'bad';
+    input.materials[0]!.inventory = '0'; input.materials[0]!.leadTimeDays = 2;
+    input.plans = [
+      { id: 'a', product: 'Yogurt', productionDate: '0001-01-01', quantity: '100', status: 'outstanding' },
+      { id: 'b', product: 'Yogurt', productionDate: '0001-01-02', quantity: '100', status: 'outstanding' },
+      { id: 'c', product: 'Yogurt', productionDate: '0001-01-03', quantity: '100', status: 'outstanding' },
+    ];
+    const item = assessWeek(input).materials[0]!;
+    expect(item.recommendedOrderQuantity).toBe('45');
+    expect(item.latestSafeOrderDate).toBeUndefined();
+    expect(item.urgency).toBe('deadline-unavailable');
+    expect(item.diagnosticDetails.map((d) => [d.code, d.rowId])).toEqual([
+      ['deadline-out-of-range', 'a'], ['deadline-out-of-range', 'b'], ['planning-date-invalid', undefined],
+    ]);
+    const result = explainMaterial(input.selectedIsoWeek, item);
+    expect(result.sentences).toContain('The application recommends 45 kg of Puree from Berry AS.');
+    expect(result.sentences.slice(-3)).toEqual([
+      'Yogurt on 0001-01-01 (row a): Quantity can be calculated, but deadline is unavailable: calculated date is outside the supported range for Puree.',
+      'Yogurt on 0001-01-02 (row b): Quantity can be calculated, but deadline is unavailable: calculated date is outside the supported range for Puree.',
+      'Deadline urgency is unavailable: a valid Planning Date is required.',
+    ]);
+    expect(result.options).toEqual(options.slice(1));
+    expect(result.sentences.join(' ')).not.toContain('latest safe order date');
+  });
+
+  it('keeps the aggregate deadline unavailable when only one shortage deadline is out of range', () => {
+    const input = sequentialFixture();
+    input.selectedIsoWeek = '0001-W01'; input.planningDate = '0001-01-01';
+    input.materials[0]!.inventory = '0'; input.materials[0]!.leadTimeDays = 1;
+    input.plans = [
+      { id: 'a', product: 'Yogurt', productionDate: '0001-01-01', quantity: '100', status: 'outstanding' },
+      { id: 'b', product: 'Yogurt', productionDate: '0001-01-03', quantity: '100', status: 'outstanding' },
+    ];
+    const item = assessWeek(input).materials[0]!;
+    expect(item.rows.map((row) => row.netNeed)).toEqual(['15', '15']);
+    expect(item.recommendedOrderQuantity).toBe('30');
+    expect(item.supplier).toBe('Berry AS');
+    expect(item.latestSafeOrderDate).toBeUndefined();
+    expect(item.urgency).toBe('deadline-unavailable');
+    const result = explainMaterial(input.selectedIsoWeek, item);
+    expect(result.sentences).toContain('The application recommends 30 kg of Puree from Berry AS.');
+    expect(result.sentences).toContain('Yogurt on 0001-01-01 (row a): Quantity can be calculated, but deadline is unavailable: calculated date is outside the supported range for Puree.');
+    expect(result.sentences.join(' ')).not.toContain('latest safe order date');
+    expect(result.options).toEqual(options.slice(1));
+  });
+  it('explains independent gross need for an invalid date without dependent facts', () => {
+    const input = sequentialFixture(); input.plans = [input.plans[0]!];
+    input.plans[0]!.productionDate = 'bad';
+    const item = assessWeek(input).materials[0]!;
+    expect(item.rows[0]!.grossNeed).toBe('30');
+    expect(item.rows[0]!.netNeed).toBeUndefined();
+    expect(item.recommendedOrderQuantity).toBeUndefined();
+    expect(item.latestSafeOrderDate).toBeUndefined();
+    const result = explainMaterial(input.selectedIsoWeek, item);
+    expect(result.sentences.join(' ')).toContain('gross need 30 kg');
+    expect(result.sentences.join(' ')).toContain('Cannot calculate: a valid production date and a positive production quantity are required.');
+    expect(result.sentences.join(' ')).not.toMatch(/shortage|recommends|latest safe order date/);
+    expect(result.options).toEqual([]);
+  });
+  it('does not explain gross or net need when production quantity is invalid', () => {
+    const input = sequentialFixture(); input.plans = [input.plans[0]!];
+    input.plans[0]!.quantity = '1.5';
+    const item = assessWeek(input).materials[0]!;
+    expect(item.rows[0]!.grossNeed).toBeUndefined();
+    expect(item.rows[0]!.netNeed).toBeUndefined();
+    const result = explainMaterial(input.selectedIsoWeek, item);
+    expect(result.sentences.join(' ')).toContain('production quantity must be a whole number of cups');
+    expect(result.sentences.join(' ')).not.toMatch(/gross need|net need|shortage|recommends/);
+    expect(result.options).toEqual([]);
+  });
+
 });
