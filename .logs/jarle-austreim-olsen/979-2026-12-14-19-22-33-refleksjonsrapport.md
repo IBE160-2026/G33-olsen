@@ -14,6 +14,8 @@ Følg malens kapitler, bruk prosjektets planverk, tester, logger og lærertilbak
 
 Utkastet ligger i `.docs/eksamensdokumentasjon/refleksjonsrapport-utkast.md`. Det beskriver faktisk gjennomført arbeid og begrensninger og markerer KI-integrasjon i appen som utsatt. Malens krav om promptlogger er tatt med uten å påstå at en komplett ordrett logg finnes. Malen i Nedlastinger er ikke endret. Utkastet er omtrent 2182 ord inkludert arbeidsmerknader og er ikke ferdig for innlevering.
 
+Brukeren opplyste senere at han jobbet alene, brukte Codex i dette miljøet med ulike typer, hadde ingen eller bare helt grunnleggende programmeringskunnskaper ved start, syntes venting på tokenkvote var frustrerende og opplevde at kort og tydelig kommunikasjon fungerte godt. Utkastet er oppdatert med disse erfaringene; konkret læringsutbytte må fortsatt beskrives av brukeren.
+
 ### Åpne punkter
 
 - Fullfør personlige refleksjoner, bekreft gruppe- og verktøyopplysninger og kontroller promptlogger og ordantall før innlevering.
