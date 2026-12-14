@@ -16,6 +16,8 @@ Utkastet ligger i `.docs/eksamensdokumentasjon/refleksjonsrapport-utkast.md`. De
 
 Brukeren opplyste senere at han jobbet alene, brukte Codex i dette miljøet med ulike typer, hadde ingen eller bare helt grunnleggende programmeringskunnskaper ved start, syntes venting på tokenkvote var frustrerende og opplevde at kort og tydelig kommunikasjon fungerte godt. Utkastet er oppdatert med disse erfaringene; konkret læringsutbytte må fortsatt beskrives av brukeren.
 
+Brukeren beskrev deretter bedre forståelse av KI-agenter, tydelige instrukser, god tid og definering i byggefasen, førstegangsbruk av GitHub, tro på at han kan lage egne produkter med KI og trygghet ved begrenset filtilgang. Dette er lagt inn som personlig erfaring; dokumentet presiserer forskjellen på begrenset skrivetilgang og generell sikkerhet.
+
 ### Åpne punkter
 
 - Fullfør personlige refleksjoner, bekreft gruppe- og verktøyopplysninger og kontroller promptlogger og ordantall før innlevering.
