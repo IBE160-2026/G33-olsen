@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint src",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "format:check": "prettier --check README.md package.json src/domain/types/demo.ts src/test/fixtures/demo-baseline.test.ts"
   },
   "dependencies": {
     "decimal.js": "^10.6.0",
@@ -25,6 +26,7 @@
     "@vitejs/plugin-react": "6.3.1",
     "jsdom": "31.1.0",
     "oxlint": "1.97.0",
+    "prettier": "3.10.3",
     "typescript": "7.0.2",
     "vite": "8.4.0",
     "vitest": "5.1.2"
